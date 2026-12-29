@@ -1,4 +1,4 @@
-import type { Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
 import { useNavigate } from 'react-router'
 import { Icon } from '@/components/ui/icon'
 // COMPONENTS
@@ -7,15 +7,16 @@ import { Label } from '@/components/ui/label'
 // UTILS
 import useUpdateSearchParams from '@/utils/hooks/use-update-search-params'
 import { useDebounce } from '@/utils/misc'
+import type { DataTableInstance } from './features'
 
 // TYPES
 import type { DataTableInputFilterField } from './types'
 
-type DataTableFilterInputProps<TData> = DataTableInputFilterField<TData> & {
-	table: Table<TData>
+type DataTableFilterInputProps<TData extends RowData> = DataTableInputFilterField<TData> & {
+	table: DataTableInstance<TData>
 }
 
-export function DataTableFilterInput<TData>({
+export function DataTableFilterInput<TData extends RowData>({
 	table,
 	value: _value,
 }: DataTableFilterInputProps<TData>) {
@@ -32,7 +33,7 @@ export function DataTableFilterInput<TData>({
 		navigate(
 			{
 				// Actualiza el parámetro específico de la columna en la URL
-				search: updateSearchParams({ [value]: newValue }),
+				search: updateSearchParams({ [value]: newValue, offset: null }),
 			},
 			{ replace: true, preventScrollReset: true }
 		)
@@ -54,7 +55,7 @@ export function DataTableFilterInput<TData>({
 					const val = e.target.value
 					const newValue = val.trim() === '' ? null : val
 
-					column?.setFilterValue(newValue)
+					column?.setFilterValue(newValue ?? undefined)
 					debouncedNavigate(newValue)
 				}}
 			/>

@@ -1,7 +1,8 @@
 import { type Config, defineConfig } from 'drizzle-kit'
-import { getServerEnv } from '@/utils/env.server'
 
-const _env = getServerEnv()
+// drizzle-kit carga .env por su cuenta; env.server depende de Vite y aquí no está disponible
+const url = process.env.DATABASE_URL
+if (!url) throw new Error('DATABASE_URL is required')
 
 export default defineConfig({
 	schema: 'app/drizzle/schema/*',
@@ -9,7 +10,7 @@ export default defineConfig({
 	casing: 'snake_case',
 	out: 'app/drizzle/migrations',
 	dbCredentials: {
-		url: _env.DATABASE_URL,
+		url,
 	},
 	verbose: true,
 	strict: true,

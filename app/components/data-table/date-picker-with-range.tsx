@@ -12,9 +12,8 @@ import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Separator } from '@/components/ui/separator'
 import { formatDate } from '@/utils/format-date'
-import { cn } from '@/utils/misc'
-import { presets } from './date-picker-presets'
-import { useDebounce } from './hooks/use-debounce'
+import { cn, useDebounce } from '@/utils/misc'
+import { getPresets } from './date-picker-presets'
 
 export interface DatePickerWithRangeProps extends React.HTMLAttributes<HTMLDivElement> {
 	date: DateRange | undefined
@@ -48,14 +47,14 @@ export function DatePickerWithRange({
 				<PopoverTrigger asChild>
 					<Button
 						id="date"
-						variant="outline"
+						variant="input"
 						size="sm"
 						className={cn(
 							'max-w-full justify-start truncate text-left font-normal',
 							!date && 'text-muted-foreground'
 						)}
 					>
-						<Icon name="calendar" className="mr-2" />
+						<Icon name="calendar" />
 						{date?.from ? (
 							date.to ? (
 								<span className="truncate">
@@ -90,7 +89,7 @@ export function DatePickerWithRange({
 						</div>
 					</div>
 					<Separator />
-					<CustomDateRange onSelect={handleRangeSelect} selected={date} />
+					<CustomDateRange onSelect={setDate} selected={date} />
 				</PopoverContent>
 			</Popover>
 		</div>
@@ -110,7 +109,7 @@ function DatePresets({
 				Rangos rápidos
 			</b>
 			<div className="grid gap-1">
-				{presets.map(({ id, label, from, to }) => {
+				{getPresets().map(({ id, label, from, to }) => {
 					const isActive =
 						selected?.from?.getTime() === from?.getTime() &&
 						selected?.to?.getTime() === to?.getTime()
@@ -140,20 +139,15 @@ function CustomDateRange({
 }) {
 	const [dateFrom, setDateFrom] = useState<Date | undefined>(selected?.from)
 	const [dateTo, setDateTo] = useState<Date | undefined>(selected?.to)
-	const debouncedFrom = useDebounce(dateFrom, 500)
-	const debouncedTo = useDebounce(dateTo, 500)
+	const commit = useDebounce((from: Date | undefined, to: Date | undefined) => {
+		if (from && to && from <= to) onSelect({ from, to })
+	}, 500)
 
 	const formatDateForInput = (date: Date | undefined): string => {
 		if (!date) return ''
 		const offset = date.getTimezoneOffset() * 60000
 		return new Date(date.getTime() - offset).toISOString().slice(0, 16)
 	}
-
-	useEffect(() => {
-		if (debouncedFrom || debouncedTo) {
-			onSelect({ from: debouncedFrom, to: debouncedTo })
-		}
-	}, [debouncedFrom, debouncedTo, onSelect])
 
 	// Actualizar estados locales si la selección cambia desde afuera (presets o calendario)
 	useEffect(() => {
@@ -177,7 +171,9 @@ function CustomDateRange({
 						value={formatDateForInput(dateFrom)}
 						onChange={(e) => {
 							const d = new Date(e.target.value)
-							if (!Number.isNaN(d.getTime())) setDateFrom(d)
+							if (Number.isNaN(d.getTime())) return
+							setDateFrom(d)
+							commit(d, dateTo)
 						}}
 					/>
 				</div>
@@ -191,7 +187,9 @@ function CustomDateRange({
 						value={formatDateForInput(dateTo)}
 						onChange={(e) => {
 							const d = new Date(e.target.value)
-							if (!Number.isNaN(d.getTime())) setDateTo(d)
+							if (Number.isNaN(d.getTime())) return
+							setDateTo(d)
+							commit(dateFrom, d)
 						}}
 					/>
 				</div>

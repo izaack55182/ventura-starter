@@ -72,7 +72,7 @@ const DeleteConfirmation = ({
 			<AlertDialogTrigger asChild>
 				<Button
 					variant="destructive"
-					size={variant === 'dropdown' ? 'lg' : 'sm'}
+					size={variant === 'dropdown' ? 'sm' : 'icon-sm'}
 					className={cn(variant === 'dropdown' && 'w-full justify-start', className)}
 				>
 					<Icon name="trash" />

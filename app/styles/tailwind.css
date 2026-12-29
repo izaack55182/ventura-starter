@@ -133,7 +133,6 @@ body[data-scroll-locked] {
 
 	--color-muted: var(--muted);
 	--color-muted-foreground: var(--muted-foreground);
-	--color-select-item-selected: var(--select-item-selected);
 	--color-surface-subtle: var(--surface-subtle);
 	--color-interactive-hover: var(--interactive-hover);
 	--color-interactive-selected: var(--interactive-selected);
@@ -144,6 +143,13 @@ body[data-scroll-locked] {
 
 	--color-destructive: var(--destructive);
 	--color-destructive-foreground: var(--destructive-foreground);
+
+	/* ESTADOS: texto, y con opacidad, fondo de etiquetas */
+	--color-info: var(--info);
+	--color-success: var(--success);
+	--color-warning: var(--warning);
+	--color-error: var(--error);
+	--color-checked: var(--checked);
 
 	--color-border: var(--border);
 	--color-input: var(--input);
@@ -351,7 +357,6 @@ body[data-scroll-locked] {
 	/* MUTED */
 	--muted: oklch(0.96 0 0);
 	--muted-foreground: oklch(0.55 0 0);
-	--select-item-selected: oklch(0.92 0 0);
 	--surface-subtle: oklch(0.98 0 0);
 	--interactive-hover: oklch(0.94 0 0);
 	--interactive-selected: oklch(0.91 0 0);
@@ -364,6 +369,13 @@ body[data-scroll-locked] {
 	/* DESTRUCTIVE */
 	--destructive: oklch(0.6 0.25 25);
 	--destructive-foreground: oklch(1 0 0);
+
+	/* STATUS */
+	--info: oklch(0.5 0.17 255);
+	--success: oklch(0.48 0.12 152);
+	--warning: oklch(0.5 0.11 65);
+	--error: oklch(0.52 0.2 25);
+	--checked: oklch(0.55 0.19 255);
 
 	/* BORDERS & INPUTS */
 	--border: oklch(0.92 0 0);
@@ -396,17 +408,24 @@ body[data-scroll-locked] {
 	--chart-5: oklch(0.9 0 0);
 }
 
+/* Scrollbars y controles nativos siguen el tema elegido */
+:root {
+	color-scheme: light;
+}
+
 .dark {
+	color-scheme: dark;
+	/* Grises: escala Slate de Radix. Cuanto más elevada la superficie, más clara. */
 	/* BASE */
-	--background: oklch(0 0 0);
+	--background: oklch(0.1785 0.0041 285.98);
 	--foreground: oklch(0.98 0 0);
 
 	/* CARDS & SURFACES */
-	--card: oklch(0.05 0 0);
+	--card: oklch(0.1785 0.0041 285.98);
 	--card-foreground: oklch(0.98 0 0);
-	--card-interactive: oklch(0.1 0 0);
+	--card-interactive: oklch(0.2132 0.0042 264.5);
 
-	--popover: oklch(0.05 0 0);
+	--popover: oklch(0.2132 0.0042 264.5);
 	--popover-foreground: oklch(0.98 0 0);
 
 	/* PRIMARY */
@@ -414,41 +433,46 @@ body[data-scroll-locked] {
 	--primary-foreground: oklch(0 0 0);
 
 	/* SECONDARY */
-	--secondary: oklch(0.15 0 0);
+	--secondary: oklch(0.2521 0.0058 271.2);
 	--secondary-foreground: oklch(0.98 0 0);
 
 	/* MUTED */
-	--muted: oklch(0.15 0 0);
-	--muted-foreground: oklch(0.6 0 0);
-	--select-item-selected: oklch(0.22 0 0);
-	--surface-subtle: oklch(0.1 0 0);
-	--interactive-hover: oklch(0.18 0 0);
-	--interactive-selected: oklch(0.22 0 0);
-	--content-secondary: oklch(0.7 0 0);
+	--muted: oklch(0.2521 0.0058 271.2);
+	--muted-foreground: oklch(0.6985 0.0125 264.5);
+	--surface-subtle: oklch(0.2132 0.0042 264.5);
+	--interactive-hover: oklch(0.2832 0.007 248.1);
+	--interactive-selected: oklch(0.3118 0.0083 255.6);
+	--content-secondary: oklch(0.7686 0.0096 258.3);
 
 	/* ACCENT */
-	--accent: oklch(0.15 0 0);
+	--accent: oklch(0.2832 0.007 248.1);
 	--accent-foreground: var(--foreground);
 
 	/* DESTRUCTIVE */
 	--destructive: oklch(0.4 0.15 25);
 	--destructive-foreground: oklch(0.98 0 0);
 
+	/* STATUS */
+	--info: oklch(0.76 0.12 250);
+	--success: oklch(0.78 0.15 155);
+	--warning: oklch(0.82 0.13 80);
+	--error: oklch(0.74 0.15 22);
+
 	/* BORDERS & INPUTS */
-	--border: oklch(0.2 0 0);
-	--input: oklch(0.2 0 0);
+	--border: oklch(0.3118 0.0083 255.6);
+	--input: oklch(0.3466 0.0103 254);
 
 	/* RING */
 	--ring: oklch(1 0 0 / 0.15);
 
 	/* SIDEBAR */
-	--sidebar: oklch(0.05 0 0);
-	--sidebar-foreground: oklch(0.98 0 0);
+	--sidebar: oklch(0.17 0.004 265);
+	--sidebar-foreground: oklch(0.93 0 0);
 	--sidebar-primary: oklch(0.98 0 0);
 	--sidebar-primary-foreground: oklch(0 0 0);
-	--sidebar-accent: oklch(0.15 0 0);
+	--sidebar-accent: oklch(0.28 0.008 265);
 	--sidebar-accent-foreground: var(--foreground);
-	--sidebar-border: oklch(0.2 0 0);
+	--sidebar-border: oklch(0.3118 0.0083 255.6);
 	--sidebar-ring: oklch(1 0 0 / 0.15);
 
 	/* CHARTS */

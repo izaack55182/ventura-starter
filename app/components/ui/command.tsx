@@ -41,14 +41,18 @@ function CommandDialog({
 }) {
 	return (
 		<Dialog {...props}>
-			<DialogHeader className="sr-only">
-				<DialogTitle>{title}</DialogTitle>
-				<DialogDescription>{description}</DialogDescription>
-			</DialogHeader>
 			<DialogContent
-				className={cn('top-1/3 translate-y-0 overflow-hidden rounded-xl! p-0', className)}
+				className={cn(
+					'top-1/4 max-w-[min(32rem,calc(100%-2rem))] translate-y-0 overflow-hidden rounded-xl! p-0',
+					className
+				)}
 				showCloseButton={showCloseButton}
 			>
+				{/* Dentro del contenido: fuera, el lector de pantalla no asocia el título al diálogo */}
+				<DialogHeader className="sr-only">
+					<DialogTitle>{title}</DialogTitle>
+					<DialogDescription>{description}</DialogDescription>
+				</DialogHeader>
 				{children}
 			</DialogContent>
 		</Dialog>

@@ -1,7 +1,3 @@
-/**
- * Epic Logger — Logging de requests ultra-limpio, tipado y responsivo a la terminal.
- * Optimizado para rendimiento en Edge (Cloudflare Workers) y minimalismo visual en Dev.
- */
 const NAME = 'EPIC LOGGER'
 const isDev = import.meta.env.DEV
 

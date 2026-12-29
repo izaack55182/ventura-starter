@@ -4,6 +4,7 @@ import * as React from 'react'
 import { Drawer as DrawerPrimitive } from 'vaul'
 // UTILS
 import { cn } from '@/utils/misc'
+import { OverlayHotkeyScope } from './overlay-hotkey-scope'
 
 const Drawer = ({
 	shouldScaleBackground = true,
@@ -48,7 +49,7 @@ const DrawerContent = React.forwardRef<
 			)}
 			{...props}
 		>
-			{children}
+			<OverlayHotkeyScope>{children}</OverlayHotkeyScope>
 		</DrawerPrimitive.Content>
 	</DrawerPortal>
 ))

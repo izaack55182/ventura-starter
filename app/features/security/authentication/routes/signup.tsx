@@ -152,6 +152,7 @@ export default function SignupRoute({ actionData }: Route.ComponentProps) {
 					<ErrorList errors={form.errors} id={form.errorId} />
 					<StatusButton
 						className="w-full"
+						size="lg"
 						status={isPending ? 'pending' : (form.status ?? 'idle')}
 						type="submit"
 						disabled={isPending}

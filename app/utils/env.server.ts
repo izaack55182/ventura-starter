@@ -6,6 +6,7 @@ const envSchema = z.object({
 		.default('development'),
 	APP_ENV: z.enum(['development', 'staging', 'production', 'preview']).default('development'),
 
+	// Los valores por defecto solo sirven en desarrollo: initEnv los rechaza en producción
 	COOKIE_SECRET: z.string().default('dev_secret_key_12345'),
 	SESSION_SECRET: z.string().default('dev_session_secret_12345'),
 
@@ -22,40 +23,49 @@ const envSchema = z.object({
 export type ServerEnv = z.infer<typeof envSchema>
 let env: ServerEnv
 
+const SECRET_KEYS = ['COOKIE_SECRET', 'SESSION_SECRET', 'HONEYPOT_SECRET'] as const
+
+/** Los valores de ejemplo están en el repositorio: con ellos cualquiera podría firmar cookies. */
+const isInsecureSecret = (value: unknown) => typeof value !== 'string' || /^(dev[_-]|$)/.test(value)
+
 /**
  * Initializes and parses given environment variables using zod
  */
 export function initEnv(runtimeEnv?: unknown) {
 	const source: Record<string, unknown> = {
+		// Cloudflare no define NODE_ENV en runtime: sin esto producción se trataría como desarrollo
+		NODE_ENV: import.meta.env.PROD ? 'production' : 'development',
 		...(typeof process !== 'undefined' ? process.env : {}),
 		...(runtimeEnv && typeof runtimeEnv === 'object' ? runtimeEnv : {}),
 	}
 
 	const parsed = envSchema.safeParse(source)
+	const isProduction = source.NODE_ENV === 'production' || source.APP_ENV === 'production'
+	const invalidKeys = new Set(parsed.error?.issues.map((issue) => String(issue.path[0])))
 
-	if (parsed.success === false) {
-		const _fieldErrors = parsed.error.flatten().fieldErrors
-		const isEmpty = Object.keys(source).length === 0
-		const isProduction = source.NODE_ENV === 'production' || source.APP_ENV === 'production'
-
-		if (!isEmpty || isProduction) {
+	if (isProduction) {
+		for (const key of SECRET_KEYS) {
+			if (isInsecureSecret(source[key])) invalidKeys.add(key)
 		}
-
-		if (!isProduction) {
-			if (!isEmpty) {
-			}
-			env = {
-				...source,
-				NODE_ENV: source.NODE_ENV || 'development',
-				APP_ENV: source.APP_ENV || 'development',
-				COOKIE_SECRET: source.COOKIE_SECRET || 'dev-secret-only',
-				SESSION_SECRET: source.SESSION_SECRET || 'dev-session-secret',
-				HONEYPOT_SECRET: source.HONEYPOT_SECRET || 'dev-honeypot-secret-12345',
-			} as ServerEnv
-			return env
+		if (invalidKeys.size > 0) {
+			throw new Error(
+				`Configuración de producción inválida. Revisa: ${[...invalidKeys].join(', ')}. ` +
+					'Los secretos se configuran con `wrangler secret put <NOMBRE>`.'
+			)
 		}
+	}
 
-		throw new Error('Invalid environment configuration in production.')
+	if (!parsed.success) {
+		// biome-ignore lint/suspicious/noConsole: aviso de configuración en desarrollo
+		console.warn(`Variables de entorno sin configurar: ${[...invalidKeys].join(', ')}`)
+		env = {
+			...source,
+			APP_ENV: source.APP_ENV || 'development',
+			COOKIE_SECRET: source.COOKIE_SECRET || 'dev-secret-only',
+			SESSION_SECRET: source.SESSION_SECRET || 'dev-session-secret',
+			HONEYPOT_SECRET: source.HONEYPOT_SECRET || 'dev-honeypot-secret-12345',
+		} as ServerEnv
+		return env
 	}
 
 	env = parsed.data

@@ -17,6 +17,9 @@ export const verification = pgTable(
 		period: t.integer('period').notNull(),
 		charSet: t.varchar('char_set', { length: 255 }).notNull(),
 		expiresAt: t.timestamp('expires_at'),
+		// Límite de intentos del 2FA: se cuentan hasta attemptsResetAt y luego vuelven a empezar
+		attempts: t.integer('attempts').notNull().default(0),
+		attemptsResetAt: t.timestamp('attempts_reset_at'),
 	}),
 	(table) => [unique('verification_target_type_unique').on(table.target, table.type)]
 )

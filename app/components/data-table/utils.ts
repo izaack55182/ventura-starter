@@ -1,5 +1,6 @@
-import type { Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
 import { z } from 'zod'
+import type { DataTableInstance } from './features'
 
 export function deserialize<T extends z.AnyZodObject>(schema: T) {
 	const castToSchema = z.preprocess((val) => {
@@ -33,7 +34,10 @@ export function isArrayOfDates(arr: unknown[]): arr is Date[] {
 	return arr.every((item) => item instanceof Date)
 }
 
-export function getColumnFooterTotal<TData>(table: Table<TData>, accessorKey: string) {
+export function getColumnFooterTotal<TData extends RowData>(
+	table: DataTableInstance<TData>,
+	accessorKey: string
+) {
 	const rows = table.getFilteredRowModel().rows
 
 	return rows.reduce((acc, row) => {

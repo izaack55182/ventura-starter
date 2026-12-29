@@ -3,13 +3,20 @@
 import crypto from 'node:crypto'
 import { invariant } from '@epic-web/invariant'
 import bcrypt from 'bcryptjs'
-import { and, eq, gt } from 'drizzle-orm'
-import { redirect } from 'react-router'
+import { and, eq, gt, inArray, ne } from 'drizzle-orm'
+import { data, redirect } from 'react-router'
 import { safeRedirect } from 'remix-utils/safe-redirect'
 import type { User } from '@/drizzle/schema/user'
 import * as schema from '@/drizzle/schema.server'
+import {
+	INACTIVE_ACCOUNT_TOAST,
+	isAccountInactive,
+	USER_ROLE,
+	USER_STATUS,
+} from '@/features/security/access/role/constants'
 import { db } from '@/utils/db.server'
-import { combineHeaders } from '@/utils/misc'
+import { combineHeaders, getRequestPath } from '@/utils/misc'
+import { redirectWithToast } from '@/utils/toast.server'
 import { authSessionStorage } from './session.server'
 
 export const SESSION_EXPIRATION_TIME = 1000 * 60 * 60 * 24 * 30
@@ -21,16 +28,24 @@ export async function getUserId(request: Request) {
 	const authSession = await authSessionStorage.getSession(request.headers.get('cookie'))
 	const sessionId = authSession.get(sessionKey)
 	if (!sessionId) return null
-	const session = await db.query.session.findFirst({
-		columns: { userId: true },
-		where: and(eq(schema.session.id, sessionId), gt(schema.session.expirationDate, new Date())),
-	})
+	const [session] = await db
+		.select({ userId: schema.session.userId, statusAccount: schema.user.statusAccount })
+		.from(schema.session)
+		.innerJoin(schema.user, eq(schema.user.id, schema.session.userId))
+		.where(and(eq(schema.session.id, sessionId), gt(schema.session.expirationDate, new Date())))
+		.limit(1)
 
-	if (!session?.userId) {
+	if (!session) {
 		throw redirect('/', {
 			headers: {
 				'set-cookie': await authSessionStorage.destroySession(authSession),
 			},
+		})
+	}
+	// Se comprueba en cada petición: desactivar una cuenta expulsa también a quien ya estaba dentro.
+	if (isAccountInactive(session.statusAccount)) {
+		throw await redirectWithToast('/login', INACTIVE_ACCOUNT_TOAST, {
+			headers: { 'set-cookie': await authSessionStorage.destroySession(authSession) },
 		})
 	}
 	return session.userId
@@ -39,16 +54,13 @@ export async function getUserId(request: Request) {
 export async function requireAdminUserId(request: Request) {
 	const userId = await requireUserId(request)
 
-	const _user = await db.query.user.findFirst({
-		where: eq(schema.user.id, userId),
-		with: {
-			roles: {
-				columns: {
-					roleId: true,
-				},
-			},
-		},
+	const adminRole = await db.query.userRole.findFirst({
+		where: and(eq(schema.userRole.userId, userId), eq(schema.userRole.roleId, USER_ROLE.ADMIN)),
+		columns: { id: true },
 	})
+	if (!adminRole) throw data(null, { status: 403 })
+
+	return userId
 }
 
 export async function requireUserId(
@@ -57,9 +69,7 @@ export async function requireUserId(
 ) {
 	const userId = await getUserId(request)
 	if (!userId) {
-		const requestUrl = new URL(request.url)
-		redirectTo =
-			redirectTo === null ? null : (redirectTo ?? `${requestUrl.pathname}${requestUrl.search}`)
+		redirectTo = redirectTo === null ? null : (redirectTo ?? getRequestPath(request))
 		const loginParams = redirectTo ? new URLSearchParams({ redirectTo }) : null
 		const loginRedirect = ['/login', loginParams?.toString()].filter(Boolean).join('?')
 		throw redirect(loginRedirect)
@@ -78,12 +88,27 @@ export async function isUserEmailUnique(email: string) {
 	})
 }
 
-export async function isUserNameUserUnique(username: string) {
-	return await db.query.user.findFirst({
-		where: eq(schema.user.name, username),
-		columns: { id: true, username: true },
+/** `exceptUserId` permite que un usuario conserve su propio username al editar el perfil. */
+export async function isUsernameTaken(username: User['username'], exceptUserId?: User['id']) {
+	const existingUser = await db.query.user.findFirst({
+		where: and(
+			eq(schema.user.username, username.toLowerCase()),
+			exceptUserId === undefined ? undefined : ne(schema.user.id, exceptUserId)
+		),
+		columns: { id: true },
+	})
+	return Boolean(existingUser)
+}
+
+/** Un username no puede contener `@`, así que cada identificador apunta a una sola columna. */
+export async function getUserByUsernameOrEmail(usernameOrEmail: string) {
+	const identifier = usernameOrEmail.toLowerCase()
+	return db.query.user.findFirst({
+		where: eq(identifier.includes('@') ? schema.user.email : schema.user.username, identifier),
+		columns: { id: true, email: true, username: true },
 	})
 }
+
 export async function requireAnonymous(request: Request) {
 	const userId = await getUserId(request)
 	if (userId) {
@@ -92,17 +117,32 @@ export async function requireAnonymous(request: Request) {
 }
 
 export async function resetUserPassword({
-	username,
+	userId,
 	password,
 }: {
-	username: User['username']
+	userId: User['id']
 	password: string
 }) {
 	const hashedPassword = await getPasswordHash(password)
-	return db
-		.update(schema.user)
-		.set({ password: hashedPassword })
-		.where(eq(schema.user.username, username))
+	await db.transaction(async (tx) => {
+		const [user] = await tx
+			.update(schema.user)
+			.set({ password: hashedPassword })
+			.where(eq(schema.user.id, userId))
+			.returning({ email: schema.user.email, username: schema.user.username })
+		if (!user) throw new Error('User not found')
+
+		// Quien conociera la contraseña anterior pierde el acceso, también con otro código pendiente
+		await tx.delete(schema.session).where(eq(schema.session.userId, userId))
+		await tx
+			.delete(schema.verification)
+			.where(
+				and(
+					eq(schema.verification.type, 'reset-password'),
+					inArray(schema.verification.target, [user.email, user.username])
+				)
+			)
+	})
 }
 
 export async function login({
@@ -148,6 +188,7 @@ export async function signup({
 			username: username.toLowerCase(),
 			firstName: name,
 			password: hashedPassword,
+			statusAccount: USER_STATUS.ACTIVE,
 		})
 		.returning({ id: schema.user.id })
 
@@ -193,10 +234,13 @@ export async function logout(
 	const sessionId = authSession.get(sessionKey)
 
 	if (sessionId) {
-		void db
-			.delete(schema.session)
-			.where(eq(schema.session.id, sessionId))
-			.catch(() => {})
+		// Con await: Workers cancela lo que siga pendiente al responder y la sesión seguiría viva
+		try {
+			await db.delete(schema.session).where(eq(schema.session.id, sessionId))
+		} catch (error) {
+			// biome-ignore lint/suspicious/noConsole: la cookie se borra igualmente, pero debe quedar rastro
+			console.error('No se pudo borrar la sesión al salir', error)
+		}
 	}
 
 	throw redirect(safeRedirect(redirectTo), {

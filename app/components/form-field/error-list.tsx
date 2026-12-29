@@ -1,14 +1,11 @@
-import { motion } from 'framer-motion'
 import { Icon } from '../ui/icon'
 
 export function ErrorList({ errors, id }: { errors?: string[] | null; id?: string }) {
 	if (!errors?.length) return null
 	return (
-		<motion.div
+		<div
 			id={id}
-			initial={{ opacity: 0, y: -5 }}
-			animate={{ opacity: 1, y: 0 }}
-			className="flex flex-col gap-1.5 mt-2"
+			className="flex flex-col gap-1.5 mt-2 animate-in fade-in slide-in-from-top-1 duration-300 motion-reduce:animate-none"
 		>
 			{errors.map((error, i) => (
 				<div
@@ -19,6 +16,6 @@ export function ErrorList({ errors, id }: { errors?: string[] | null; id?: strin
 					<span className="text-[13px] font-medium tracking-tight">{error}</span>
 				</div>
 			))}
-		</motion.div>
+		</div>
 	)
 }

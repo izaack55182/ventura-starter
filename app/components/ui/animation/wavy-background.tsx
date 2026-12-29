@@ -104,7 +104,8 @@ export const WavyBackground = ({
 		if (canvas.parentElement) observer.observe(canvas.parentElement)
 
 		const drawRibbon = () => {
-			state.nt += getSpeed()
+			// Doble paso porque se pinta a 30 fps: la velocidad aparente no cambia
+			state.nt += getSpeed() * 2
 			const { width: w, height: h } = canvas
 			const { colors, waveOpacity, ribbonWidth, waveAmplitude, waveFrequency } = configRef.current
 			const n = colors.length
@@ -176,8 +177,14 @@ export const WavyBackground = ({
 		let running = false
 		let scrollIdle: ReturnType<typeof setTimeout>
 
-		const tick = () => {
-			paintFrame()
+		// Algo menos de 1000/30 para no saltar frames por el jitter de rAF
+		const frameInterval = 1000 / 30 - 2
+		let lastPaint = 0
+		const tick = (now: number) => {
+			if (now - lastPaint >= frameInterval) {
+				lastPaint = now
+				paintFrame()
+			}
 			state.animId = requestAnimationFrame(tick)
 		}
 		const start = () => {

@@ -30,7 +30,7 @@ export function DataTableViewToggle({ tableView, setTableView }: DataTableViewTo
 			}}
 			preventScrollReset
 			prefetch="intent"
-			className={buttonVariants({ variant: 'secondary', size: 'icon' })}
+			className={buttonVariants({ variant: 'secondary', size: 'icon-sm' })}
 			onClick={() => {
 				setTableView(isRowView ? TABLE_VIEW.CARD : TABLE_VIEW.ROW)
 			}}

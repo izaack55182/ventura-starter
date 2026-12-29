@@ -55,7 +55,7 @@ export async function action({ request }: Route.ActionArgs) {
 			target: [schema.verification.target, schema.verification.type],
 			set: verificationData,
 		})
-	return redirect('/profile/two-factor/verify')
+	return redirect('/c/profile/two-factor/verify')
 }
 
 export default function TwoFactorRoute({ loaderData }: Route.ComponentProps) {

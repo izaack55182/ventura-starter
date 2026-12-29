@@ -1,9 +1,12 @@
 import { invariant } from '@epic-web/invariant'
-import { and, eq } from 'drizzle-orm'
-import { redirect } from 'react-router'
+import { and, eq, gt } from 'drizzle-orm'
+import { data, redirect } from 'react-router'
 import { safeRedirect } from 'remix-utils/safe-redirect'
 import * as schema from '@/drizzle/schema.server'
-import { USER_ROLE } from '@/features/security/access/role/constants'
+import {
+	INACTIVE_ACCOUNT_TOAST,
+	isAccountInactive,
+} from '@/features/security/access/role/constants'
 import { twoFAVerificationType } from '@/features/user/types'
 import { db } from '@/utils/db.server'
 import { combineResponseInits } from '@/utils/misc'
@@ -20,7 +23,7 @@ export async function handleNewSession(
 	{
 		request,
 		session,
-		redirectTo,
+		redirectTo = '/c/dashboard',
 	}: {
 		request: Request
 		session: { userId: number; id: string; expirationDate: Date }
@@ -38,21 +41,14 @@ export async function handleNewSession(
 
 	const user = await db.query.user.findFirst({
 		where: eq(schema.user.id, session.userId),
-		with: {
-			roles: {
-				columns: {
-					roleId: true,
-				},
-			},
-		},
+		columns: { statusAccount: true },
 	})
 
-	const isAdmin = user?.roles.some((role) => role.roleId === USER_ROLE.ADMIN)
-	if (isAdmin) {
-		redirectTo = '/a/organizations'
-	} else if (!redirectTo) {
-		redirectTo = '/c/dashboard'
+	if (!user || isAccountInactive(user.statusAccount)) {
+		await db.delete(schema.session).where(eq(schema.session.id, session.id))
+		return redirectWithToast('/login', INACTIVE_ACCOUNT_TOAST, responseInit)
 	}
+
 	const userHasTwoFactor = Boolean(verification)
 
 	if (userHasTwoFactor) {
@@ -79,7 +75,7 @@ export async function handleNewSession(
 		const authSession = await authSessionStorage.getSession(request.headers.get('cookie'))
 		authSession.set(sessionKey, session.id)
 		return redirect(
-			safeRedirect(redirectTo, 'c/dashboard'),
+			safeRedirect(redirectTo, '/c/dashboard'),
 			combineResponseInits(
 				{
 					headers: {
@@ -104,36 +100,64 @@ export async function handleNewSession(
 	// 		},
 	// 	})
 }
+
+/** Sesión creada con la contraseña correcta, a la espera del código 2FA. */
+async function getPendingSession(request: Request) {
+	const verifySession = await verifySessionStorage.getSession(request.headers.get('cookie'))
+	const sessionId = verifySession.get(unverifiedSessionIdKey)
+	if (!sessionId) return undefined
+	return db.query.session.findFirst({
+		where: and(eq(schema.session.id, sessionId), gt(schema.session.expirationDate, new Date())),
+	})
+}
+
+/**
+ * `target` llega del formulario: solo su dueño puede probar códigos. Sin esto, cualquiera podría
+ * completar el login de otra persona con su propio código, o agotarle los intentos.
+ */
+export async function isTwoFactorOwner(request: Request, target: string) {
+	const pendingSession = await getPendingSession(request)
+	if (pendingSession && String(pendingSession.userId) === target) return true
+
+	const userId = await getUserId(request)
+	if (userId === null && !pendingSession) {
+		throw await redirectWithToast('/login', {
+			type: 'error',
+			title: 'Sesión no válida',
+			description: 'No encontramos la sesión que querías verificar. Inicia sesión de nuevo.',
+		})
+	}
+	return String(userId) === target
+}
+
 export async function handleVerification({ request, submission }: VerifyFunctionArgs) {
 	invariant(submission.status === 'success', 'Submission should be successful by now')
 	const authSession = await authSessionStorage.getSession(request.headers.get('cookie'))
 	const verifySession = await verifySessionStorage.getSession(request.headers.get('cookie'))
 
-	const { redirectTo } = submission.value
+	const { redirectTo, target } = submission.value
 	const headers = new Headers()
-	authSession.set(verifiedTimeKey, Date.now())
 
-	const unverifiedSessionId = verifySession.get(unverifiedSessionIdKey)
-	if (unverifiedSessionId) {
-		const session = await db.query.session.findFirst({
-			where: eq(schema.session.id, unverifiedSessionId),
-		})
-		if (!session) {
-			throw await redirectWithToast('/login', {
-				type: 'error',
-				title: 'Invalid session',
-				description: 'Could not find session to verify. Please try again.',
-			})
-		}
-		authSession.set(sessionKey, unverifiedSessionId)
+	if (!(await isTwoFactorOwner(request, target))) {
+		return data(
+			{ result: submission.reply({ fieldErrors: { code: ['Código inválido'] } }) },
+			{ status: 400 }
+		)
+	}
+
+	const pendingSession = await getPendingSession(request)
+	if (pendingSession && String(pendingSession.userId) === target) {
+		authSession.set(verifiedTimeKey, Date.now())
+		authSession.set(sessionKey, pendingSession.id)
 
 		headers.append(
 			'set-cookie',
 			await authSessionStorage.commitSession(authSession, {
-				expires: session.expirationDate,
+				expires: pendingSession.expirationDate,
 			})
 		)
 	} else {
+		authSession.set(verifiedTimeKey, Date.now())
 		headers.append('set-cookie', await authSessionStorage.commitSession(authSession))
 	}
 
@@ -159,6 +183,6 @@ export async function shouldRequestTwoFA(request: Request) {
 
 	if (!userHasTwoFA) return false
 	const verifiedTime = authSession.get(verifiedTimeKey) ?? new Date(0)
-	const twoHours = 1000 * 60 * 2
-	return Date.now() - verifiedTime > twoHours
+	const twoMinutes = 1000 * 60 * 2
+	return Date.now() - verifiedTime > twoMinutes
 }

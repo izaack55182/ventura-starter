@@ -8,39 +8,30 @@ import { z } from 'zod'
 import { GeneralErrorBoundary } from '@/components/error-boundary'
 import { ErrorList, Field } from '@/components/forms'
 import { StatusButton } from '@/components/ui/status-button'
+import { SITE_CONFIG } from '@/config/site'
 import { sendEmail } from '@/features/communication/server/email'
 import { EmailSchema, UserNameSchema } from '@/features/user/schemas'
 import type { Route } from '@/rr/features/security/authentication/routes/+types/forgot-password'
-import { db } from '@/utils/db.server'
 import { checkHoneypot } from '@/utils/honeypot.server'
 import { getMeta } from '@/utils/seo/meta'
-import { prepareVerification } from '../server/verify.server'
+import { getUserByUsernameOrEmail } from '../server/auth.server'
+import {
+	deleteVerification,
+	getRedirectToUrl,
+	prepareVerification,
+	wasCodeJustSent,
+} from '../server/verify.server'
 
 const ForgotPasswordSchema = z.object({
-	usernameOrEmail: z.union([EmailSchema, UserNameSchema]),
+	usernameOrEmail: z.union([EmailSchema, UserNameSchema], {
+		errorMap: () => ({ message: 'Ingresa un nombre de usuario o correo válido' }),
+	}),
 })
 
 export async function action({ request }: Route.ActionArgs) {
 	const formData = await request.formData()
 	await checkHoneypot(formData)
-	const submission = await parseWithZod(formData, {
-		schema: ForgotPasswordSchema.superRefine(async (data, ctx) => {
-			const user = await db.query.user.findFirst({
-				where: (user, { eq, or }) =>
-					or(eq(user.email, data.usernameOrEmail), eq(user.username, data.usernameOrEmail)),
-				columns: { id: true },
-			})
-			if (!user) {
-				ctx.addIssue({
-					path: ['usernameOrEmail'],
-					code: z.ZodIssueCode.custom,
-					message: 'No user exists with this username or email',
-				})
-				return
-			}
-		}),
-		async: true,
-	})
+	const submission = parseWithZod(formData, { schema: ForgotPasswordSchema })
 	if (submission.status !== 'success') {
 		return data(
 			{ result: submission.reply() },
@@ -49,32 +40,32 @@ export async function action({ request }: Route.ActionArgs) {
 	}
 	const { usernameOrEmail } = submission.value
 
-	const user = await db.query.user.findFirst({
-		where: (user, { eq, or }) =>
-			or(eq(user.email, usernameOrEmail), eq(user.username, usernameOrEmail)),
-		columns: { email: true, username: true },
-	})
+	const verification = { type: 'reset-password', target: usernameOrEmail } as const
+	const verifyPage = getRedirectToUrl({ request, ...verification }).toString()
 
-	if (!user) {
-		throw new Error('User not found')
+	// Misma respuesta exista o no la cuenta, para no revelar quién está registrado. Tampoco se
+	// reenvía si acaba de salir un código: evita inundar el correo de otra persona.
+	const user = await getUserByUsernameOrEmail(usernameOrEmail)
+	if (!user || (await wasCodeJustSent(verification))) {
+		return redirect(verifyPage)
 	}
 
-	const { verifyUrl, redirectTo, otp } = await prepareVerification({
+	const { verifyUrl, otp } = await prepareVerification({
 		period: 10 * 60,
 		request,
-		type: 'reset-password',
-		target: usernameOrEmail,
+		...verification,
 	})
 
 	const response = await sendEmail({
 		to: user.email,
-		subject: `Epic Notes Password Reset`,
-		react: <ForgotPasswordEmail onboardingUrl={verifyUrl.toString()} otp={otp} />,
+		subject: `Restablece tu contraseña de ${SITE_CONFIG.name}`,
+		react: <ForgotPasswordEmail verifyUrl={verifyUrl.toString()} otp={otp} />,
 	})
 
 	if (response.status === 'success') {
-		return redirect(redirectTo.toString())
+		return redirect(verifyPage)
 	} else {
+		await deleteVerification(verification)
 		return data(
 			{ result: submission.reply({ formErrors: [response.error.message] }) },
 			{ status: 500 }
@@ -82,29 +73,32 @@ export async function action({ request }: Route.ActionArgs) {
 	}
 }
 
-function ForgotPasswordEmail({ onboardingUrl, otp }: { onboardingUrl: string; otp: string }) {
+function ForgotPasswordEmail({ verifyUrl, otp }: { verifyUrl: string; otp: string }) {
 	return (
-		<E.Html lang="en" dir="ltr">
+		<E.Html lang="es" dir="ltr">
 			<E.Container>
 				<h1>
-					<E.Text>Epic Notes Password Reset</E.Text>
+					<E.Text>Restablece tu contraseña de {SITE_CONFIG.name}</E.Text>
 				</h1>
 				<p>
 					<E.Text>
-						Here's your verification code: <strong>{otp}</strong>
+						Tu código es <strong>{otp}</strong>. Caduca en 10 minutos.
 					</E.Text>
 				</p>
 				<p>
-					<E.Text>Or click the link:</E.Text>
+					<E.Text>O abre este enlace:</E.Text>
 				</p>
-				<E.Link href={onboardingUrl}>{onboardingUrl}</E.Link>
+				<E.Link href={verifyUrl}>{verifyUrl}</E.Link>
+				<p>
+					<E.Text>Si no lo pediste, ignora este correo: tu contraseña no cambiará.</E.Text>
+				</p>
 			</E.Container>
 		</E.Html>
 	)
 }
 
 export const meta: Route.MetaFunction = ({ matches }) => {
-	return getMeta({ title: 'Password Recovery', matches, noIndex: true })
+	return getMeta({ title: 'Recuperar contraseña', matches, noIndex: true })
 }
 
 export default function ForgotPasswordRoute() {
@@ -124,9 +118,9 @@ export default function ForgotPasswordRoute() {
 		<div className="container pt-20 pb-32">
 			<div className="flex flex-col justify-center">
 				<div className="text-center">
-					<h1 className="text-h1">Forgot Password</h1>
+					<h1 className="text-h1">¿Olvidaste tu contraseña?</h1>
 					<p className="text-body-md text-muted-foreground mt-3">
-						No worries, we'll send you reset instructions.
+						Te enviaremos un código para restablecerla.
 					</p>
 				</div>
 				<div className="mx-auto mt-16 max-w-sm min-w-full sm:min-w-[368px]">
@@ -136,7 +130,7 @@ export default function ForgotPasswordRoute() {
 							<Field
 								labelProps={{
 									htmlFor: fields.usernameOrEmail.id,
-									children: 'Username or Email',
+									children: 'Nombre de usuario o correo',
 								}}
 								inputProps={{
 									autoFocus: true,
@@ -150,16 +144,17 @@ export default function ForgotPasswordRoute() {
 						<div className="mt-6">
 							<StatusButton
 								className="w-full"
+								size="lg"
 								status={forgotPassword.state === 'submitting' ? 'pending' : (form.status ?? 'idle')}
 								type="submit"
 								disabled={forgotPassword.state !== 'idle'}
 							>
-								Recover password
+								Enviar código
 							</StatusButton>
 						</div>
 					</forgotPassword.Form>
 					<Link to="/login" className="text-body-sm mt-11 text-center font-bold">
-						Back to Login
+						Volver al login
 					</Link>
 				</div>
 			</div>

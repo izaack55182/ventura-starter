@@ -243,6 +243,8 @@ export function NumberEditable({
 				</fetcher.Form>
 			) : (
 				<Button
+					variant="input"
+					size="input"
 					type="button"
 					ref={buttonRef}
 					onClick={(event) => {

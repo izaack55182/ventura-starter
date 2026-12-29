@@ -28,3 +28,10 @@ test.describe('Pruebas de Seguridad - Honeypot', () => {
 		await expect(page.getByText(/Form not submitted properly/i)).toBeVisible()
 	})
 })
+
+for (const path of ['/c', '/c/dashboard', '/c/orders', '/c/profile', '/c/no-existe']) {
+	test(`${path} sin sesión redirige al login`, async ({ page }) => {
+		await page.goto(path)
+		await expect(page).toHaveURL(`/login?redirectTo=${encodeURIComponent(path)}`)
+	})
+}

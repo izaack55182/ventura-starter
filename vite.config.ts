@@ -1,15 +1,10 @@
-import path from 'node:path'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import { reactRouter } from '@react-router/dev/vite'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import { iconsSpritesheet } from 'vite-plugin-icons-spritesheet'
-import tsconfigPaths from 'vite-tsconfig-paths'
 
 export default defineConfig(({ mode }) => ({
-	ssr: {
-		noExternal: ['react-tweet'],
-	},
 	optimizeDeps: {
 		exclude: ['drizzle-orm', 'drizzle-zod'],
 	},
@@ -44,7 +39,6 @@ export default defineConfig(({ mode }) => ({
 			},
 		},
 		tailwindcss(),
-		tsconfigPaths(),
 		iconsSpritesheet({
 			inputDir: './other/icons',
 			outputDir: './public/icons',
@@ -56,8 +50,6 @@ export default defineConfig(({ mode }) => ({
 		}),
 	],
 	resolve: {
-		alias: {
-			'@': path.resolve(__dirname, './app'),
-		},
+		tsconfigPaths: true,
 	},
 }))

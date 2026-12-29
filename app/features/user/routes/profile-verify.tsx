@@ -130,7 +130,7 @@ export default function ProfileVerifyRoute() {
 						type="submit"
 						disabled={isPending}
 					>
-						<Icon name="shield-check" className="mr-2" />
+						<Icon name="shield-check" />
 						Verificar
 					</StatusButton>
 				</div>

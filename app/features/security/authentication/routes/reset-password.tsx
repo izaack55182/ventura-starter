@@ -1,42 +1,31 @@
 import { getFormProps, getInputProps, useForm } from '@conform-to/react'
 import { getZodConstraint, parseWithZod } from '@conform-to/zod'
 
-import { data, Form, redirect } from 'react-router'
+import { data, Form } from 'react-router'
 import { GeneralErrorBoundary } from '@/components/error-boundary.tsx'
 import { ErrorList, Field } from '@/components/forms.tsx'
 import { StatusButton } from '@/components/ui/status-button.tsx'
 import {
 	checkIsCommonPassword,
-	requireAnonymous,
 	resetUserPassword,
 } from '@/features/security/authentication/server/auth.server.ts'
+import { requireResetPasswordUser } from '@/features/security/authentication/server/reset-password.server'
 import { verifySessionStorage } from '@/features/security/authentication/server/verification.server'
 import { PasswordAndConfirmPasswordSchema } from '@/features/user/schemas'
 import { useIsPending } from '@/utils/misc.tsx'
 import { getMeta } from '@/utils/seo/meta'
+import { redirectWithToast } from '@/utils/toast.server'
 import type { Route } from './+types/reset-password'
-
-export const resetPasswordUsernameSessionKey = 'resetPasswordUsername'
 
 const ResetPasswordSchema = PasswordAndConfirmPasswordSchema
 
-async function requireResetPasswordUsername(request: Request) {
-	await requireAnonymous(request)
-	const verifySession = await verifySessionStorage.getSession(request.headers.get('cookie'))
-	const resetPasswordUsername = verifySession.get(resetPasswordUsernameSessionKey)
-	if (typeof resetPasswordUsername !== 'string' || !resetPasswordUsername) {
-		throw redirect('/login')
-	}
-	return resetPasswordUsername
-}
-
 export async function loader({ request }: Route.LoaderArgs) {
-	const resetPasswordUsername = await requireResetPasswordUsername(request)
-	return { resetPasswordUsername }
+	const { username } = await requireResetPasswordUser(request)
+	return { username }
 }
 
 export async function action({ request }: Route.ActionArgs) {
-	const resetPasswordUsername = await requireResetPasswordUsername(request)
+	const { id: userId } = await requireResetPasswordUser(request)
 	const formData = await request.formData()
 	const submission = await parseWithZod(formData, {
 		schema: ResetPasswordSchema.superRefine(async ({ password }, ctx) => {
@@ -45,7 +34,7 @@ export async function action({ request }: Route.ActionArgs) {
 				ctx.addIssue({
 					path: ['password'],
 					code: 'custom',
-					message: 'Password is too common',
+					message: 'Esta contraseña es demasiado común',
 				})
 			}
 		}),
@@ -59,17 +48,21 @@ export async function action({ request }: Route.ActionArgs) {
 	}
 	const { password } = submission.value
 
-	await resetUserPassword({ username: resetPasswordUsername, password })
+	await resetUserPassword({ userId, password })
 	const verifySession = await verifySessionStorage.getSession()
-	return redirect('/login', {
-		headers: {
-			'set-cookie': await verifySessionStorage.destroySession(verifySession),
+	return redirectWithToast(
+		'/login',
+		{
+			type: 'success',
+			title: 'Contraseña actualizada',
+			description: 'Cerramos tus sesiones abiertas. Inicia sesión con la nueva contraseña.',
 		},
-	})
+		{ headers: { 'set-cookie': await verifySessionStorage.destroySession(verifySession) } }
+	)
 }
 
 export const meta: Route.MetaFunction = ({ matches }) => {
-	return getMeta({ title: 'Reset Password', matches, noIndex: true })
+	return getMeta({ title: 'Restablecer contraseña', matches, noIndex: true })
 }
 
 export default function ResetPasswordPage({ loaderData, actionData }: Route.ComponentProps) {
@@ -88,9 +81,9 @@ export default function ResetPasswordPage({ loaderData, actionData }: Route.Comp
 	return (
 		<div className="container flex flex-col justify-center pt-20 pb-32">
 			<div className="text-center">
-				<h1 className="text-h1">Password Reset</h1>
+				<h1 className="text-h1">Restablecer contraseña</h1>
 				<p className="text-body-md text-muted-foreground mt-3">
-					Hi, {loaderData.resetPasswordUsername}. No worries. It happens all the time.
+					Hola, {loaderData.username}. Elige tu nueva contraseña.
 				</p>
 			</div>
 			<div className="mx-auto mt-16 max-w-sm min-w-full sm:min-w-[368px]">
@@ -98,7 +91,7 @@ export default function ResetPasswordPage({ loaderData, actionData }: Route.Comp
 					<Field
 						labelProps={{
 							htmlFor: fields.password.id,
-							children: 'New Password',
+							children: 'Nueva contraseña',
 						}}
 						inputProps={{
 							...getInputProps(fields.password, { type: 'password' }),
@@ -110,7 +103,7 @@ export default function ResetPasswordPage({ loaderData, actionData }: Route.Comp
 					<Field
 						labelProps={{
 							htmlFor: fields.confirmPassword.id,
-							children: 'Confirm Password',
+							children: 'Confirmar contraseña',
 						}}
 						inputProps={{
 							...getInputProps(fields.confirmPassword, { type: 'password' }),
@@ -123,11 +116,12 @@ export default function ResetPasswordPage({ loaderData, actionData }: Route.Comp
 
 					<StatusButton
 						className="w-full"
+						size="lg"
 						status={isPending ? 'pending' : (form.status ?? 'idle')}
 						type="submit"
 						disabled={isPending}
 					>
-						Reset password
+						Guardar contraseña
 					</StatusButton>
 				</Form>
 			</div>

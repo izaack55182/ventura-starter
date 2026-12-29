@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import {
 	data,
 	isRouteErrorResponse,
@@ -16,30 +15,26 @@ import { getUserId, logout } from '@/features/security/authentication/server/aut
 import { getRootUser } from '@/features/user/server/queries'
 import { ClientHintCheck, getHints } from '@/utils/client-hints'
 import { getColorScheme } from '@/utils/color-scheme.server'
-import { combineHeaders, getDomainUrl } from '@/utils/misc'
+import { cn, combineHeaders, getDomainUrl } from '@/utils/misc'
 import { useNonce } from '@/utils/nonce-provider'
 import { buildOrganizationSchema, buildWebSiteSchema, JsonLd } from '@/utils/seo/json-ld'
 import { getMeta } from '@/utils/seo/meta'
+import appleTouchIconAssetUrl from '/favicons/apple-touch-icon.png'
+import faviconAssetUrl from '/favicons/favicon.png'
+import type { Route } from './+types/root'
 import { EpicProgress } from './components/epic-progress'
 import { EpicToaster } from './components/epic-toaster'
+import { ErrorPage } from './components/error-page'
+import { useOptionalTheme } from './routes/resource/color-scheme.tsx'
+import fontStyleSheetUrl from './styles/font.css?url'
+import tailwindStyleSheetUrl from './styles/tailwind.css?url'
 import { getHoneypot } from './utils/honeypot.server.ts'
 import { getServerTimeHeader, makeTimings } from './utils/timing.server'
 import { getToast } from './utils/toast.server'
 
-const iconsHref = '/icons/sprite.svg'
-
-import appleTouchIconAssetUrl from '/favicons/apple-touch-icon.png'
-import faviconAssetUrl from '/favicons/favicon.png'
-import type { Route } from './+types/root'
-import NotFound from './routes/404'
-import ServerError from './routes/500'
-import { useOptionalTheme } from './routes/resource/color-scheme.tsx'
-import fontStyleSheetUrl from './styles/font.css?url'
-import tailwindStyleSheetUrl from './styles/tailwind.css?url'
-
-export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
+export const meta: Route.MetaFunction = ({ loaderData, matches, error }) => {
 	return getMeta({
-		title: loaderData ? SITE_CONFIG.name : `Error | ${SITE_CONFIG.name}`,
+		title: loaderData && !error ? SITE_CONFIG.name : 'Error',
 		description: SITE_CONFIG.description,
 		matches,
 	})
@@ -47,8 +42,14 @@ export const meta: Route.MetaFunction = ({ loaderData, matches }) => {
 
 export const links: Route.LinksFunction = () => {
 	return [
-		{ rel: 'preload', href: iconsHref, as: 'image' },
-		{ rel: 'icon', href: '/favicons/favicon.ico', sizes: '48x48' },
+		{
+			rel: 'preload',
+			href: '/fonts/Inter/Inter-latin.woff2',
+			as: 'font',
+			type: 'font/woff2',
+			crossOrigin: 'anonymous',
+		} as const,
+		{ rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
 		{ rel: 'apple-touch-icon', href: appleTouchIconAssetUrl },
 		{ rel: 'manifest', href: '/site.webmanifest', crossOrigin: 'use-credentials' } as const,
 		{ rel: 'icon', type: 'image/png', href: faviconAssetUrl },
@@ -126,7 +127,7 @@ function Document({
 	return (
 		<html
 			lang={SITE_CONFIG.lang}
-			className={`${colorScheme} h-full overflow-x-hidden`}
+			className={cn(colorScheme, 'h-full overflow-x-hidden')}
 			suppressHydrationWarning={true}
 		>
 			<head>
@@ -138,14 +139,10 @@ function Document({
 
 				<meta
 					name="theme-color"
-					content={SITE_CONFIG.themeColor}
-					media="(prefers-color-scheme: dark)"
+					content={colorScheme === 'dark' ? SITE_CONFIG.themeColor : '#ffffff'}
 				/>
-				<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
 				{origin && (
 					<>
-						<link rel="alternate" hrefLang={SITE_CONFIG.lang} href={origin} />
-						<link rel="alternate" hrefLang="x-default" href={origin} />
 						<JsonLd data={buildOrganizationSchema(origin)} />
 						<JsonLd data={buildWebSiteSchema(origin)} />
 					</>
@@ -188,14 +185,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {
-	const theme = useOptionalTheme()
 	const { honeyProps } = loaderData
-
-	useEffect(() => {
-		try {
-			localStorage.setItem('theme', theme)
-		} catch {}
-	}, [theme])
 
 	return (
 		<HoneypotProvider {...honeyProps}>
@@ -209,9 +199,5 @@ export default function App({ loaderData }: Route.ComponentProps) {
 export function ErrorBoundary() {
 	const error = useRouteError()
 
-	if (isRouteErrorResponse(error) && error.status === 404) {
-		return <NotFound />
-	}
-
-	return <ServerError />
+	return <ErrorPage status={isRouteErrorResponse(error) ? error.status : 500} error={error} />
 }

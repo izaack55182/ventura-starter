@@ -1,9 +1,8 @@
-import type { Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
 import { Link, useNavigate } from 'react-router'
-import { buttonVariants } from '@/components/ui/button'
-import { Icon } from '@/components/ui/icon'
-
 // COMPONENTS
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Icon, type IconName } from '@/components/ui/icon'
 import {
 	Select,
 	SelectContent,
@@ -13,56 +12,64 @@ import {
 } from '@/components/ui/select'
 // UTILS
 import useUpdateSearchParams from '@/utils/hooks/use-update-search-params'
-import { cn } from '@/utils/misc'
+import type { DataTableInstance } from './features'
 
-interface DataTablePaginationProps<TData> {
-	table: Table<TData>
+const PAGE_SIZES = [10, 20, 50, 100]
+
+interface DataTablePaginationProps<TData extends RowData> {
+	table: DataTableInstance<TData>
 }
 
-export function DataTablePagination<TData>({ table }: DataTablePaginationProps<TData>) {
+export function DataTablePagination<TData extends RowData>({
+	table,
+}: DataTablePaginationProps<TData>) {
 	const navigate = useNavigate()
 	const { updateSearchParams } = useUpdateSearchParams()
 
-	const offset = table.getState().pagination.pageIndex * table.getState().pagination.pageSize
-	const limit = table.getState().pagination.pageSize
-	const pageCount = table.getPageCount()
-	const currentPage = table.getState().pagination.pageIndex + 1
+	const { pageIndex, pageSize } = table.state.pagination
+	const total = table.getRowCount()
+	const lastPage = Math.max(table.getPageCount() - 1, 0)
+	const selectedCount = Object.values(table.state.rowSelection).filter(Boolean).length
+
+	const from = pageIndex * pageSize + 1
+	const to = Math.min((pageIndex + 1) * pageSize, total)
+	const pageSizes = PAGE_SIZES.includes(pageSize)
+		? PAGE_SIZES
+		: [...PAGE_SIZES, pageSize].sort((a, b) => a - b)
+
+	// offset es el número de filas que se saltan, no el número de página
+	const pageSearch = (page: number) =>
+		updateSearchParams({ offset: page > 0 ? page * pageSize : null })
 
 	return (
-		<div className="flex items-center justify-between px-2 py-4 border-t border-border/40">
-			<div className="flex-1 text-body-2xs text-muted-foreground font-medium">
-				{table.getFilteredSelectedRowModel().rows.length} de{' '}
-				{table.getFilteredRowModel().rows.length} fila(s) seleccionada(s).
+		<div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3 border-t border-border">
+			<div className="text-body-2xs text-muted-foreground font-medium" aria-live="polite">
+				{from <= to ? `${from}–${to} de ${total}` : `${total} resultado(s)`}
+				{selectedCount > 0 && ` · ${selectedCount} seleccionada(s)`}
 			</div>
 
-			<div className="flex items-center space-x-6 lg:space-x-12">
+			<div className="flex flex-wrap items-center gap-4 lg:gap-12">
 				<div className="flex items-center space-x-2">
-					<p className="text-body-2xs font-medium text-muted-foreground/60">Filas por página</p>
+					<p className="text-body-2xs font-medium text-muted-foreground">Filas por página</p>
 					<Select
-						value={String(limit)}
+						value={String(pageSize)}
 						onValueChange={(value) => {
-							table.setPageSize(Number(value))
 							navigate(
-								{
-									search: updateSearchParams({
-										limit: value,
-									}),
-								},
+								{ search: updateSearchParams({ limit: value, offset: null }) },
 								{ replace: true, preventScrollReset: true }
 							)
 						}}
 					>
-						<SelectTrigger className="h-8 w-[70px] bg-background border-border text-body-2xs font-bold rounded-lg focus:ring-0 focus:ring-offset-0">
-							<SelectValue placeholder={limit} />
+						<SelectTrigger
+							aria-label="Filas por página"
+							className="h-8 w-[74px] rounded-full text-body-2xs shadow-none"
+						>
+							<SelectValue placeholder={pageSize} />
 						</SelectTrigger>
-						<SelectContent side="top" className="bg-popover border-border">
-							{[10, 20, 50, 100].map((pageSize) => (
-								<SelectItem
-									key={pageSize}
-									value={String(pageSize)}
-									className="text-body-2xs font-medium"
-								>
-									{pageSize}
+						<SelectContent side="top">
+							{pageSizes.map((size) => (
+								<SelectItem key={size} value={String(size)}>
+									{size}
 								</SelectItem>
 							))}
 						</SelectContent>
@@ -70,65 +77,71 @@ export function DataTablePagination<TData>({ table }: DataTablePaginationProps<T
 				</div>
 
 				<div className="flex items-center gap-4">
-					<div className="flex items-center justify-center text-body-2xs font-bold text-muted-foreground min-w-[80px]">
-						Página {currentPage} de {pageCount || 1}
+					<div className="flex items-center justify-center text-body-2xs font-medium text-muted-foreground min-w-[80px]">
+						{`Página ${pageIndex + 1} de ${lastPage + 1}`}
 					</div>
 
-					<div className="flex items-center space-x-1">
-						<Link
-							to={{ search: updateSearchParams({ offset: 0 }) }}
-							preventScrollReset
-							prefetch="intent"
-							className={cn(
-								buttonVariants({ variant: 'outline', size: 'icon' }),
-								'h-8 w-8',
-								!table.getCanPreviousPage() && 'pointer-events-none opacity-30'
-							)}
-						>
-							<Icon name="chevrons-left" className="size-4" />
-						</Link>
-
-						<Link
-							to={{ search: updateSearchParams({ offset: Math.max(offset - limit, 0) }) }}
-							preventScrollReset
-							prefetch="intent"
-							className={cn(
-								buttonVariants({ variant: 'outline', size: 'icon' }),
-								'h-8 w-8',
-								!table.getCanPreviousPage() && 'pointer-events-none opacity-30'
-							)}
-						>
-							<Icon name="chevron-left" className="size-4" />
-						</Link>
-
-						<Link
-							to={{ search: updateSearchParams({ offset: offset + limit }) }}
-							preventScrollReset
-							prefetch="intent"
-							className={cn(
-								buttonVariants({ variant: 'outline', size: 'icon' }),
-								'h-8 w-8',
-								!table.getCanNextPage() && 'pointer-events-none opacity-30'
-							)}
-						>
-							<Icon name="chevron-right" className="size-4" />
-						</Link>
-
-						<Link
-							to={{ search: updateSearchParams({ offset: (table.getPageCount() - 1) * limit }) }}
-							preventScrollReset
-							prefetch="intent"
-							className={cn(
-								buttonVariants({ variant: 'outline', size: 'icon' }),
-								'h-8 w-8',
-								!table.getCanNextPage() && 'pointer-events-none opacity-30'
-							)}
-						>
-							<Icon name="chevrons-right" className="size-4" />
-						</Link>
-					</div>
+					<nav aria-label="Paginación" className="flex items-center space-x-1">
+						<PageLink
+							label="Primera página"
+							icon="chevrons-left"
+							search={pageSearch(0)}
+							disabled={pageIndex <= 0}
+						/>
+						<PageLink
+							label="Página anterior"
+							icon="chevron-left"
+							search={pageSearch(Math.min(pageIndex - 1, lastPage))}
+							disabled={pageIndex <= 0}
+						/>
+						<PageLink
+							label="Página siguiente"
+							icon="chevron-right"
+							search={pageSearch(pageIndex + 1)}
+							disabled={pageIndex >= lastPage}
+						/>
+						<PageLink
+							label="Última página"
+							icon="chevrons-right"
+							search={pageSearch(lastPage)}
+							disabled={pageIndex >= lastPage}
+						/>
+					</nav>
 				</div>
 			</div>
 		</div>
+	)
+}
+
+function PageLink({
+	label,
+	icon,
+	search,
+	disabled,
+}: {
+	label: string
+	icon: IconName
+	search: string
+	disabled: boolean
+}) {
+	// Un enlace no se puede deshabilitar: con el teclado seguiría siendo accesible
+	if (disabled) {
+		return (
+			<Button variant="outline" size="icon-sm" disabled aria-label={label}>
+				<Icon name={icon} className="size-4" />
+			</Button>
+		)
+	}
+
+	return (
+		<Link
+			to={{ search }}
+			preventScrollReset
+			prefetch="intent"
+			aria-label={label}
+			className={buttonVariants({ variant: 'outline', size: 'icon-sm' })}
+		>
+			<Icon name={icon} className="size-4" />
+		</Link>
 	)
 }

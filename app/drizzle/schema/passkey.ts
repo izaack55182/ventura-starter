@@ -15,6 +15,7 @@ const bytea = customType<{ data: Buffer; driverData: string | Buffer }>({
 
 export const passkey = pgTable('passkeys', (t) => ({
 	id: t.varchar('id', { length: 255 }).primaryKey(),
+	name: t.varchar('name', { length: 255 }),
 	aaguid: t.varchar('aaguid', { length: 255 }).notNull(),
 	publicKey: bytea('public_key').notNull(),
 	userId: t

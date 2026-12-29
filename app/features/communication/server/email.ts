@@ -4,7 +4,7 @@ import type { ReactElement } from 'react'
 import { z } from 'zod'
 import { getServerEnv } from '@/utils/env.server'
 
-const _env = getServerEnv()
+const env = getServerEnv()
 const shouldMock = process.env.RESEND_API_KEY?.startsWith('MOCK_')
 
 const resendErrorSchema = z.union([
@@ -45,12 +45,16 @@ export async function sendEmail({
 	}
 
 	if (!process.env.RESEND_API_KEY || shouldMock) {
+		if (env.NODE_ENV !== 'production') {
+			// biome-ignore lint/suspicious/noConsole: sin envío real, es la única forma de ver el código
+			console.info(`[correo simulado] ${email.to} · ${email.subject}\n${email.text}`)
+		}
 		return {
 			status: 'success',
 			data: { id: 'mocked' },
 		} as const
 	}
-	const response = await fetch('https://api.resend.com/email', {
+	const response = await fetch('https://api.resend.com/emails', {
 		method: 'POST',
 		body: JSON.stringify(email),
 		headers: {

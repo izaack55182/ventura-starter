@@ -35,7 +35,8 @@ const c = {
 	cyan: '\x1b[36m',
 	yellow: '\x1b[33m',
 }
-const log = (_m: string) => {}
+// biome-ignore lint/suspicious/noConsole: los mensajes son la salida de este script
+const log = (m: string) => console.log(m)
 const ok = (m: string) => log(`${c.green}✓${c.reset} ${m}`)
 const info = (m: string) => log(`${c.cyan}›${c.reset} ${m}`)
 
@@ -196,7 +197,11 @@ function main() {
 		`  ${c.dim}2.${c.reset} ${c.bold}bun run prepare${c.reset}        instala los git hooks (lefthook)`
 	)
 	log(
-		`  ${c.dim}3.${c.reset} ${c.bold}bun run dev${c.reset}            arranca el servidor de desarrollo`
+		`  ${c.dim}3.${c.reset} ${c.bold}bun run db:up${c.reset}          arranca PostgreSQL en Docker`
+	)
+	log(`  ${c.dim}4.${c.reset} ${c.bold}bun run db:migrate${c.reset}     crea las tablas`)
+	log(
+		`  ${c.dim}5.${c.reset} ${c.bold}bun run dev${c.reset}            arranca el servidor de desarrollo`
 	)
 	log(
 		`\n  ${c.yellow}Deploy a Cloudflare:${c.reset}\n` +
@@ -205,6 +210,8 @@ function main() {
 			`        ${c.dim}wrangler secret put HONEYPOT_SECRET${c.reset}\n` +
 			`        ${c.dim}wrangler secret put COOKIE_SECRET${c.reset}\n` +
 			`        ${c.dim}wrangler secret put SESSION_SECRET${c.reset}\n` +
+			`        ${c.dim}wrangler secret put DATABASE_URL${c.reset}\n` +
+			`        ${c.dim}wrangler secret put RESEND_API_KEY${c.reset}\n` +
 			`    ${c.dim}• Si no existe .github/workflows/deploy.yml, agrégalo o corre 'bunx wrangler deploy'.${c.reset}\n`
 	)
 }

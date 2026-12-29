@@ -66,8 +66,8 @@ export const AddUserSchema = UserInsertSchema.extend({
 export const EditUserSchema = UserInsertSchema.pick({
 	firstName: true,
 	lastName: true,
-	username: true,
 }).extend({
+	username: UserNameSchema,
 	intent: z.literal(INTENT.EDIT_USER),
 	id: z.number(),
 	imageFile: z
@@ -88,7 +88,7 @@ export const PasswordAndConfirmPasswordSchema = z
 			ctx.addIssue({
 				path: ['confirmPassword'],
 				code: 'custom',
-				message: 'The passwords must match',
+				message: 'Las contraseñas no coinciden',
 			})
 		}
 	})

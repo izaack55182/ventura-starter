@@ -22,11 +22,18 @@ export default async function handleRequest(
 		getContentSecurityPolicy(nonce, MODE !== 'production')
 	)
 
+	// El HTML depende de cookies (tema, sesión) y lleva un nonce por petición. Sin esto el
+	// navegador lo reutiliza al duplicar la pestaña o volver atrás, con el tema anterior.
+	if (!responseHeaders.has('Cache-Control')) {
+		responseHeaders.set('Cache-Control', 'private, no-store')
+	}
+
 	if (MODE === 'production') {
 		responseHeaders.append('Document-Policy', 'js-profiling')
 	}
 
 	let didError = false
+	let shellRendered = false
 
 	const stream = await renderToReadableStream(
 		<NonceProvider value={nonce}>
@@ -35,11 +42,17 @@ export default async function handleRequest(
 		{
 			nonce,
 			signal: request.signal,
-			onError(_error: unknown) {
+			onError(error: unknown) {
 				didError = true
+				// Los errores previos al shell ya los registra React Router al rechazarse el render
+				if (shellRendered && !request.signal.aborted) {
+					// biome-ignore lint/suspicious/noConsole: sin esto los fallos de render no dejan rastro
+					console.error(error)
+				}
 			},
 		}
 	)
+	shellRendered = true
 
 	if (isBot) {
 		await stream.allReady

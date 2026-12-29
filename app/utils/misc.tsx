@@ -55,13 +55,23 @@ export function cn(...inputs: ClassValue[]) {
 	return twMerge(clsx(inputs))
 }
 
+/**
+ * No uses X-Forwarded-Host/Proto: en Workers las puede enviar el cliente, y este dominio acaba
+ * en los enlaces de los correos (recuperar contraseña) y en la validación de passkeys.
+ */
 export function getDomainUrl(request: Request) {
-	const host =
-		request.headers.get('X-Forwarded-Host') ??
-		request.headers.get('host') ??
-		new URL(request.url).host
-	const protocol = request.headers.get('X-Forwarded-Proto') ?? 'http'
-	return `${protocol}://${host}`
+	return new URL(request.url).origin
+}
+
+/**
+ * Ruta de la página que originó la petición. React Router pasa `request.url` sin normalizar, y en
+ * navegaciones de cliente llega como `/ruta.data?_routes=…`, que no sirve como destino.
+ */
+export function getRequestPath(request: Request) {
+	const { pathname, searchParams } = new URL(request.url)
+	searchParams.delete('_routes')
+	const search = searchParams.toString()
+	return `${pathname.replace(/\.data$/, '')}${search ? `?${search}` : ''}`
 }
 
 export function combineHeaders(...headers: Array<ResponseInit['headers'] | null | undefined>) {

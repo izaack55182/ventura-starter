@@ -1,6 +1,6 @@
 # create-ventura
 
-Crea un proyecto nuevo con el **Ventura Stack** (React Router v7 + Bun + Tailwind v4 + Cloudflare Workers) en un solo comando.
+Crea un proyecto nuevo con el **Ventura Stack** (React Router v8 + Bun + Tailwind v4 + Cloudflare Workers) en un solo comando.
 
 ```bash
 bunx create-ventura@latest mi-app

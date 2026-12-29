@@ -8,7 +8,9 @@ const cookie = createCookie('kb-color-scheme', {
 	path: '/',
 	sameSite: 'lax',
 	httpOnly: true,
-	secrets: [env.COOKIE_SECRET ?? 'secret'],
+	// Sin maxAge es una cookie de sesión y la preferencia se pierde al cerrar el navegador
+	maxAge: 60 * 60 * 24 * 365,
+	secrets: [env.COOKIE_SECRET],
 })
 
 export async function getColorScheme(request: Request) {

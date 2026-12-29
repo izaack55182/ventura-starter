@@ -47,13 +47,8 @@ export const StatusButton = React.forwardRef<HTMLButtonElement, StatusButtonProp
 		return (
 			<Button
 				ref={ref}
-				variant="ghost"
 				disabled={disabled || status === 'pending'}
-				className={cn(
-					'relative rounded-full text-sm font-semibold text-muted-foreground transition-all hover:bg-muted/50 hover:text-foreground',
-					className
-				)}
-				size={props.size ?? 'lg'}
+				className={cn('relative', className)}
 				{...props}
 			>
 				<span
@@ -69,7 +64,7 @@ export const StatusButton = React.forwardRef<HTMLButtonElement, StatusButtonProp
 					<span
 						className={cn(
 							'flex items-center justify-center pointer-events-none',
-							isIconOnly ? 'absolute inset-0' : 'ml-2 pl-2 border-l border-zinc-200'
+							isIconOnly ? 'absolute inset-0' : 'ml-2 pl-2 border-l border-current/20'
 						)}
 					>
 						{stateIndicator}

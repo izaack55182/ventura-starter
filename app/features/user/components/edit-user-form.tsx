@@ -78,6 +78,7 @@ export default function EditUserForm({ user }: { user: EditableUser }) {
 						<div className="text-sm text-destructive">{form.errors}</div>
 						<StatusButton
 							type="submit"
+							size="sm"
 							status={
 								fetcher.state !== 'idle'
 									? 'pending'

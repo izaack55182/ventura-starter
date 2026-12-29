@@ -2,11 +2,15 @@ import { parseWithZod } from '@conform-to/zod'
 import { and, eq } from 'drizzle-orm'
 import { data, Link, Outlet, useFetcher, useLoaderData, useMatches } from 'react-router'
 import { z } from 'zod'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Page, PageContent, PageHeader, PageTitle } from '@/components/ui/page'
 import * as schema from '@/drizzle/schema.server'
-import { requireUserId } from '@/features/security/authentication/server/auth.server'
+import {
+	isUsernameTaken,
+	requireUserId,
+} from '@/features/security/authentication/server/auth.server'
 import { useUser } from '@/features/user/utils'
 import { db } from '@/utils/db.server'
 import { cn } from '@/utils/misc'
@@ -50,7 +54,18 @@ export async function action({ request }: Route.ActionArgs) {
 
 	switch (intent) {
 		case INTENT.EDIT_USER: {
-			const submission = parseWithZod(formData, { schema: EditUserSchema })
+			const submission = await parseWithZod(formData, {
+				schema: EditUserSchema.superRefine(async ({ username }, ctx) => {
+					if (await isUsernameTaken(username, userId)) {
+						ctx.addIssue({
+							path: ['username'],
+							code: z.ZodIssueCode.custom,
+							message: 'Este username ya está en uso',
+						})
+					}
+				}),
+				async: true,
+			})
 			if (submission.status !== 'success') {
 				return data({ result: submission.reply() }, { status: 400 })
 			}
@@ -147,9 +162,9 @@ export default function ProfilePage() {
 								<Icon name="lock" className="size-5 text-muted-foreground shrink-0" />
 								<div>
 									<h3 className="text-sm font-semibold">Autenticación de Dos Factores (2FA)</h3>
-									<p className="text-xs text-muted-foreground mt-0.5">
+									<Badge variant={data.is2FAEnabled ? 'success' : 'neutral'} className="mt-1.5">
 										{data.is2FAEnabled ? 'Habilitado' : 'No habilitado'}
-									</p>
+									</Badge>
 								</div>
 							</div>
 

@@ -1,6 +1,5 @@
 import { getFormProps, getInputProps, useForm } from '@conform-to/react'
 import { getZodConstraint, parseWithZod } from '@conform-to/zod'
-import { eq } from 'drizzle-orm'
 import { data, Form, redirect, useSearchParams } from 'react-router'
 import { HoneypotInputs } from 'remix-utils/honeypot/react'
 import { safeRedirect } from 'remix-utils/safe-redirect'
@@ -8,9 +7,9 @@ import { z } from 'zod'
 import { CheckboxField, ErrorList, Field } from '@/components/forms'
 import { Page, PageContent, PageDescription, PageHeader, PageTitle } from '@/components/ui/page'
 import { StatusButton } from '@/components/ui/status-button.tsx'
-import * as schema from '@/drizzle/schema.server.ts'
 import {
 	checkIsCommonPassword,
+	isUsernameTaken,
 	requireAnonymous,
 	sessionKey,
 	signup,
@@ -22,7 +21,6 @@ import {
 	PasswordAndConfirmPasswordSchema,
 	UserNameSchema,
 } from '@/features/user/schemas'
-import { db } from '@/utils/db.server.ts'
 import { checkHoneypot } from '@/utils/honeypot.server.ts'
 import { useIsPending } from '@/utils/misc.tsx'
 import { getMeta } from '@/utils/seo/meta'
@@ -65,11 +63,7 @@ export async function action({ request }: Route.ActionArgs) {
 	const submission = await parseWithZod(formData, {
 		schema: (intent) =>
 			SignupFormSchema.superRefine(async (data, ctx) => {
-				const existingUser = await db.query.user.findFirst({
-					where: eq(schema.user.username, data.username),
-					columns: { id: true },
-				})
-				if (existingUser) {
+				if (await isUsernameTaken(data.username)) {
 					ctx.addIssue({
 						path: ['username'],
 						code: z.ZodIssueCode.custom,
@@ -215,6 +209,7 @@ export default function OnboardingRoute({ loaderData, actionData }: Route.Compon
 
 					<StatusButton
 						className="w-full mt-4"
+						size="lg"
 						status={isPending ? 'pending' : (form.status ?? 'idle')}
 						type="submit"
 						disabled={isPending}

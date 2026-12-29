@@ -1,0 +1,3 @@
+# Los archivos de /assets llevan hash en el nombre: nunca cambian
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

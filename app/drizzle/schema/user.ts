@@ -22,7 +22,11 @@ export const user = pgTable(
 				(): SQL => sql`COALESCE(${user.firstName}, '') || ' ' || COALESCE(${user.lastName}, '')`
 			),
 	}),
-	(table) => [index('email').on(table.email), unique('users_email_unique').on(table.email)]
+	(table) => [
+		index('email').on(table.email),
+		unique('users_email_unique').on(table.email),
+		unique('users_username_unique').on(table.username),
+	]
 )
 
 export const userRelations = relations(user, ({ many, one }) => ({

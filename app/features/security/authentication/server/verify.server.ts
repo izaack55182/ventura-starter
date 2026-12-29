@@ -3,7 +3,7 @@
 import type { Submission } from '@conform-to/react'
 import { parseWithZod } from '@conform-to/zod'
 import { createId as cuid } from '@paralleldrive/cuid2'
-import { and, eq, gt, isNull, or } from 'drizzle-orm'
+import { and, eq, gt, isNull, lt, or, sql } from 'drizzle-orm'
 import { data, redirect } from 'react-router'
 // UTILS
 import { z } from 'zod'
@@ -11,7 +11,7 @@ import * as schema from '@/drizzle/schema.server'
 import type { twoFAVerifyVerificationType } from '@/features/user/routes/two-factor-verify'
 import { twoFAVerificationType } from '@/features/user/types'
 import { db } from '@/utils/db.server'
-import { getDomainUrl } from '@/utils/misc'
+import { getDomainUrl, getRequestPath } from '@/utils/misc'
 import { generateTOTP, verifyTOTP } from '@/utils/totp.server'
 // TYPES & SCHEMAS
 import {
@@ -26,6 +26,7 @@ import {
 import { requireUserId } from './auth.server'
 import {
 	handleVerification as handleLoginTwoFactorVerification,
+	isTwoFactorOwner,
 	shouldRequestTwoFA,
 } from './login.server'
 import { handleVerification as handleOnboardingVerification } from './onboarding.server'
@@ -57,12 +58,11 @@ export async function requireRecentVerification(request: Request, verifyPath: st
 	const userId = await requireUserId(request)
 	const shouldReverify = await shouldRequestTwoFA(request)
 	if (shouldReverify) {
-		const reqUrl = new URL(request.url)
 		const redirectUrl = getRedirectToUrl({
 			request,
 			target: String(userId),
 			type: twoFAVerificationType,
-			redirectTo: reqUrl.pathname + reqUrl.search,
+			redirectTo: getRequestPath(request),
 			verifyPath,
 		})
 		throw redirect(redirectUrl.toString())
@@ -109,6 +109,26 @@ export async function prepareVerification({
 	return { otp, redirectTo, verifyUrl }
 }
 
+type VerificationKey = { type: VerificationTypes; target: string }
+
+const RESEND_COOLDOWN = 1000 * 60
+
+export async function wasCodeJustSent({ type, target }: VerificationKey) {
+	const verification = await db.query.verification.findFirst({
+		where: and(eq(schema.verification.type, type), eq(schema.verification.target, target)),
+		columns: { expiresAt: true, period: true },
+	})
+	if (!verification?.expiresAt) return false
+	const sentAt = verification.expiresAt.getTime() - verification.period * 1000
+	return Date.now() - sentAt < RESEND_COOLDOWN
+}
+
+export async function deleteVerification({ type, target }: VerificationKey) {
+	await db
+		.delete(schema.verification)
+		.where(and(eq(schema.verification.type, type), eq(schema.verification.target, target)))
+}
+
 export type VerifyFunctionArgs = {
 	request: Request
 	submission: Submission<z.input<typeof VerifySchema>, string[], z.output<typeof VerifySchema>>
@@ -142,22 +162,73 @@ export async function isCodeValid({
 	return true
 }
 
+const TWO_FA_MAX_ATTEMPTS = 5
+const TWO_FA_ATTEMPTS_WINDOW = 1000 * 60 * 15
+
+/** Un código de 6 dígitos se adivina a base de probar: cada cuenta tiene 5 fallos cada 15 minutos. */
+export async function checkTwoFactorCode({ code, target }: { code: string; target: string }) {
+	const { verification } = schema
+	const now = new Date()
+	const resetAt = new Date(now.getTime() + TWO_FA_ATTEMPTS_WINDOW)
+	const isTwoFactor = and(
+		eq(verification.target, target),
+		eq(verification.type, twoFAVerificationType)
+	)
+	const windowIsOver = or(
+		isNull(verification.attemptsResetAt),
+		lt(verification.attemptsResetAt, now)
+	)
+
+	// El intento se descuenta antes de comprobar el código, en una sola consulta: así no se puede
+	// superar el límite con peticiones simultáneas.
+	const [attempt] = await db
+		.update(verification)
+		.set({
+			attempts: sql`case when ${windowIsOver} then 1 else ${verification.attempts} + 1 end`,
+			attemptsResetAt: sql`case when ${windowIsOver} then ${sql.param(resetAt, verification.attemptsResetAt)} else ${verification.attemptsResetAt} end`,
+		})
+		.where(and(isTwoFactor, or(windowIsOver, lt(verification.attempts, TWO_FA_MAX_ATTEMPTS))))
+		.returning({
+			algorithm: verification.algorithm,
+			secret: verification.secret,
+			period: verification.period,
+			charSet: verification.charSet,
+		})
+
+	if (!attempt) {
+		const exists = await db.query.verification.findFirst({
+			where: isTwoFactor,
+			columns: { id: true },
+		})
+		return exists ? 'locked' : 'invalid'
+	}
+	if (!(await verifyTOTP({ otp: code, ...attempt }))) return 'invalid'
+
+	await db.update(verification).set({ attempts: 0, attemptsResetAt: null }).where(isTwoFactor)
+	return 'valid'
+}
+
+async function getCodeError(
+	request: Request,
+	{ code, type, target }: VerificationKey & { code: string }
+) {
+	if (type !== twoFAVerificationType) {
+		return (await isCodeValid({ code, type, target })) ? null : 'Código inválido'
+	}
+	if (!(await isTwoFactorOwner(request, target))) return 'Código inválido'
+
+	const result = await checkTwoFactorCode({ code, target })
+	if (result === 'locked') return 'Demasiados intentos. Espera 15 minutos y prueba de nuevo.'
+	return result === 'valid' ? null : 'Código inválido'
+}
+
 export async function validateRequest(request: Request, body: URLSearchParams | FormData) {
 	const submission = await parseWithZod(body, {
 		schema: () =>
 			VerifySchema.superRefine(async (data, ctx) => {
-				const codeIsValid = await isCodeValid({
-					code: data[codeQueryParam],
-					type: data[typeQueryParam],
-					target: data[targetQueryParam],
-				})
-				if (!codeIsValid) {
-					ctx.addIssue({
-						path: ['code'],
-						code: z.ZodIssueCode.custom,
-						message: 'Invalid code',
-					})
-					return
+				const message = await getCodeError(request, data)
+				if (message) {
+					ctx.addIssue({ path: ['code'], code: z.ZodIssueCode.custom, message })
 				}
 			}),
 		async: true,
@@ -173,24 +244,14 @@ export async function validateRequest(request: Request, body: URLSearchParams | 
 	}
 
 	const { value: submissionValue } = submission
-	async function deleteVerification() {
-		await db
-			.delete(schema.verification)
-			.where(
-				and(
-					eq(schema.verification.type, submissionValue[typeQueryParam]),
-					eq(schema.verification.target, submissionValue[targetQueryParam])
-				)
-			)
-	}
 
 	switch (submissionValue[typeQueryParam]) {
 		case 'reset-password': {
-			await deleteVerification()
+			await deleteVerification(submissionValue)
 			return handleResetPasswordVerification({ request, body, submission })
 		}
 		case 'onboarding': {
-			await deleteVerification()
+			await deleteVerification(submissionValue)
 			return handleOnboardingVerification({ request, body, submission })
 		}
 		// case 'change-email': {

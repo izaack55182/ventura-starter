@@ -101,8 +101,8 @@ const DataTableSkeleton: React.FC<DataTableSkeletonProps> = ({
 			</div>
 
 			{/* Table skeleton */}
-			<div className="rounded-md border">
-				<div className="border-b">
+			<div className="overflow-hidden rounded-2xl border">
+				<div className="border-b bg-surface-subtle">
 					<div
 						className="grid gap-4 p-4"
 						style={{ gridTemplateColumns: `repeat(${columnsCount}, minmax(0, 1fr))` }}

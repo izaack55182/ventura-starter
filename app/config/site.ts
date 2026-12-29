@@ -11,7 +11,7 @@ export const SITE_CONFIG = {
 	/** Production domain — fallback for canonical and OG URLs. */
 	url: 'https://ventura-stack.claux.workers.dev',
 
-	/** Primary language — used in <html lang=""> and sitemap hreflang. */
+	/** Primary language — used in <html lang="">. */
 	lang: 'es',
 
 	/** Twitter/X handle for twitter:site and twitter:creator. */
@@ -19,16 +19,16 @@ export const SITE_CONFIG = {
 
 	/** Default site description. */
 	description:
-		'El stack open-source que combina React Router v7, Cloudflare Workers y Bun para llevar tu app al edge con 0ms de cold start.',
+		'El stack open-source que combina React Router v8, Cloudflare Workers y Bun para llevar tu app al edge con 0ms de cold start.',
 
 	/** Default OG image (relative path from /public). */
-	ogImage: '/social-preview.avif',
+	ogImage: '/social-preview.jpg',
 
 	/** Open Graph locale. */
 	locale: 'es_MX',
 
 	/** Theme color for PWA manifest and browser theme-color. */
-	themeColor: '#09090b',
+	themeColor: '#111113',
 
 	/** Site logo — used in Organization schema (JSON-LD). */
 	logo: '/images/logo/ventura-light.svg',

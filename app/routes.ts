@@ -12,7 +12,15 @@ export default [
 	...securityRoutes,
 
 	// 3. APPLICATION (CENTRALIZED)
-	...prefix('c', [layout('routes/layout/layout-app.tsx', [...coreRoutes, ...userRoutes])]),
+	...prefix('c', [
+		layout('routes/layout/layout-app.tsx', [
+			layout('routes/layout/app-errors.tsx', [
+				...coreRoutes,
+				...userRoutes,
+				route('*', 'routes/app-catch-all.tsx'),
+			]),
+		]),
+	]),
 
 	// 4. RESOURCE ROUTES
 	...prefix('r', [route('color-scheme', 'routes/resource/color-scheme.tsx')]),

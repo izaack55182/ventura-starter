@@ -3,21 +3,20 @@ import { initEnv } from '@/utils/env.server'
 import { getLoadContext } from '../server/context'
 import { getLoggedUrl, logEnd, logStart } from './logger'
 
-/**
- * Worker entry nativo (Cloudflare Workers + Static Assets).
- *
- * Reemplaza al despliegue original en Pages. Los assets los sirve la plataforma
- * ANTES que este Worker; aquí solo llegan las rutas/SSR de React Router. Todo el
- * middleware (logger, trailing-slash, rate-limit, secure-headers, noindex) vive
- * en el `fetch()` — es cómputo puro, dentro del free tier.
- */
 const requestHandler = createRequestHandler(
 	() => import('virtual:react-router/server-build'),
 	import.meta.env.MODE
 )
 
-// Rutas sensibles → rate limit estricto en mutaciones (y en /verify por el token en query)
-const STRICT_PATHS = ['/login', '/signup', '/verify', '/onboarding', '/reset-password']
+const STRICT_PATHS = [
+	'/login',
+	'/signup',
+	'/verify',
+	'/onboarding',
+	'/forgot-password',
+	'/reset-password',
+	'/webauthn',
+]
 
 function applySecurityHeaders(headers: Headers) {
 	headers.set('X-Frame-Options', 'DENY')

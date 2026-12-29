@@ -5,6 +5,7 @@ import type * as React from 'react'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { cn } from '@/utils/misc'
+import { OverlayHotkeyScope } from './overlay-hotkey-scope'
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
 	return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -57,10 +58,10 @@ function DialogContent({
 				)}
 				{...props}
 			>
-				{children}
+				<OverlayHotkeyScope>{children}</OverlayHotkeyScope>
 				{showCloseButton && (
 					<DialogPrimitive.Close data-slot="dialog-close" asChild>
-						<Button className="absolute top-1 right-2" size="sm">
+						<Button variant="ghost" size="icon-sm" className="absolute top-2 right-2">
 							<Icon name="x" />
 							<span className="sr-only">Close</span>
 						</Button>

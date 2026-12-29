@@ -2,6 +2,7 @@ import { Dialog as SheetPrimitive } from 'radix-ui'
 import type * as React from 'react'
 import { Icon } from '@/components/ui/icon'
 import { cn } from '@/utils/misc'
+import { OverlayHotkeyScope } from './overlay-hotkey-scope'
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
 	return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -64,7 +65,7 @@ function SheetContent({
 				)}
 				{...props}
 			>
-				{children}
+				<OverlayHotkeyScope>{children}</OverlayHotkeyScope>
 				{showCloseButton && (
 					<SheetPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
 						<Icon name="x" className="size-4" />

@@ -16,7 +16,14 @@ export function GeneralErrorBoundary({
 		</p>
 	),
 	statusHandlers,
-	unexpectedErrorHandler = (error) => <p>{getErrorMessage(error)}</p>,
+	// El mensaje original puede llevar datos internos: en producción no se enseña
+	unexpectedErrorHandler = (error) => (
+		<p>
+			{import.meta.env.DEV
+				? getErrorMessage(error)
+				: 'Ocurrió un error inesperado. Inténtalo de nuevo.'}
+		</p>
+	),
 }: {
 	defaultStatusHandler?: StatusHandler
 	statusHandlers?: Record<number, StatusHandler>

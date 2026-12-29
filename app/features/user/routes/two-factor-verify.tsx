@@ -152,7 +152,7 @@ export async function action({ request }: Route.ActionArgs) {
 						eq(schema.verification.target, String(userId))
 					)
 				)
-			return redirect('/profile')
+			return redirect('/c/profile')
 		}
 		case 'verify': {
 			await db
@@ -166,7 +166,7 @@ export async function action({ request }: Route.ActionArgs) {
 						eq(schema.verification.target, String(userId))
 					)
 				)
-			return redirectWithToast('/profile', {
+			return redirectWithToast('/c/profile', {
 				type: 'success',
 				title: 'Habilitado',
 				description: 'Autenticación de dos factores activada.',
@@ -207,7 +207,7 @@ export default function TwoFactorVerifyRoute({ loaderData }: Route.ComponentProp
 						<span className="tracking-widest font-semibold">{data.secret}</span>
 						<Button
 							variant="ghost"
-							size="icon"
+							size="icon-sm"
 							onClick={() => navigator.clipboard.writeText(data.secret)}
 							type="button"
 						>

@@ -29,8 +29,14 @@ export const handle = {
 	breadcrumb: <Icon name="shield-off">Deshabilitar 2FA</Icon>,
 }
 
-async function disableTwoFactor(request: Request) {
-	await requireRecentVerification(request, '/profile/verify')
+// El loader solo pide el código: desactivar exige el POST, para que un enlace no pueda hacerlo.
+export async function loader({ request }: Route.LoaderArgs) {
+	await requireRecentVerification(request, '/c/profile/verify')
+	return null
+}
+
+export async function action({ request }: Route.ActionArgs) {
+	await requireRecentVerification(request, '/c/profile/verify')
 	const userId = await requireUserId(request)
 	await db
 		.delete(schema.verification)
@@ -40,19 +46,11 @@ async function disableTwoFactor(request: Request) {
 				eq(schema.verification.type, twoFAVerificationType)
 			)
 		)
-	return redirectWithToast('/profile', {
+	return redirectWithToast('/c/profile', {
 		title: 'Deshabilitado',
 		description: 'La autenticación de dos factores ha sido desactivada.',
 		type: 'success',
 	})
-}
-
-export async function loader({ request }: Route.LoaderArgs) {
-	return disableTwoFactor(request)
-}
-
-export async function action({ request }: Route.ActionArgs) {
-	return disableTwoFactor(request)
 }
 
 export default function TwoFactorDisableRoute() {

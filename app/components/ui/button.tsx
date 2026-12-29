@@ -7,7 +7,7 @@ import * as React from 'react'
 import { cn } from '@/utils/misc'
 
 const buttonVariants = cva(
-	'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-body-xs font-medium ring-offset-background transition-colors duration-200 ease-out focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+	'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium ring-offset-background transition-colors duration-200 ease-out focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
 	{
 		variants: {
 			variant: {
@@ -18,16 +18,17 @@ const buttonVariants = cva(
 				ghost: 'hover:bg-interactive-hover hover:text-accent-foreground',
 				link: 'text-primary underline-offset-4 hover:underline',
 				destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-				// Used when a button exposes an editable field value.
+				// Se ve como un campo de texto, no como una acción: conserva las esquinas de los inputs.
 				input:
-					'border border-input bg-background text-foreground hover:bg-interactive-hover hover:text-accent-foreground',
+					'rounded-lg border border-input bg-background text-foreground hover:bg-interactive-hover hover:text-accent-foreground',
 			},
 			size: {
-				default: 'h-10 px-4 py-2',
-				sm: 'h-9 px-3',
-				lg: 'h-12 px-8',
-				icon: 'h-10 w-10',
-				xs: 'h-8 px-2 text-body-2xs',
+				xs: 'h-8 px-3 text-xs',
+				sm: 'h-9 px-4',
+				default: 'h-10 px-5',
+				lg: 'h-12 px-6',
+				icon: 'size-10',
+				'icon-sm': 'size-8',
 				input: 'h-10 px-3',
 			},
 		},

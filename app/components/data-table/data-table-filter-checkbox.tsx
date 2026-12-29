@@ -1,9 +1,8 @@
-import type { Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Icon } from '@/components/ui/icon'
-
 // COMPONENTS
 import { InputWithAddons } from '@/components/ui/input-with-addons'
 import { Label } from '@/components/ui/label'
@@ -11,15 +10,16 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 // UTILS
 import useUpdateSearchParams from '@/utils/hooks/use-update-search-params'
 import { cn } from '@/utils/misc'
+import type { DataTableInstance } from './features'
 import { ARRAY_DELIMITER } from './schemas'
 // TYPES & SCHEMAS
 import type { DataTableCheckboxFilterField } from './types'
 
-type DataTableFilterCheckboxProps<TData> = DataTableCheckboxFilterField<TData> & {
-	table: Table<TData>
+type DataTableFilterCheckboxProps<TData extends RowData> = DataTableCheckboxFilterField<TData> & {
+	table: DataTableInstance<TData>
 }
 
-export function DataTableFilterCheckbox<TData>({
+export function DataTableFilterCheckbox<TData extends RowData>({
 	table,
 	value: _value,
 	options,
@@ -57,7 +57,7 @@ export function DataTableFilterCheckbox<TData>({
 					onChange={(e) => setInputValue(e.target.value)}
 				/>
 			)}
-			<ScrollArea className="h-[300px]">
+			<ScrollArea className={cn(options.length > 7 && 'h-[300px]')}>
 				<div className="rounded-lg border border-border empty:border-none">
 					{filterOptions
 						.sort((a, b) => {
@@ -92,6 +92,7 @@ export function DataTableFilterCheckbox<TData>({
 												{
 													search: updateSearchParams({
 														[value]: newValue.length ? newValue.join(ARRAY_DELIMITER) : null,
+														offset: null,
 													}),
 												},
 												{
@@ -122,6 +123,7 @@ export function DataTableFilterCheckbox<TData>({
 													{
 														search: updateSearchParams({
 															[value]: String(option.value),
+															offset: null,
 														}),
 													},
 													{ replace: true, preventScrollReset: true }

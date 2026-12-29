@@ -8,6 +8,9 @@
 #     wrangler secret put HONEYPOT_SECRET
 #     wrangler secret put COOKIE_SECRET
 #     wrangler secret put SESSION_SECRET
+#     wrangler secret put DATABASE_URL
+#     wrangler secret put RESEND_API_KEY
+# Sin ellos, o con los valores dev_* de este archivo, la app no arranca en producción.
 # y las vars no-secretas en [vars] de wrangler.toml.
 # ──────────────────────────────────────────────────────────────────────────────
 

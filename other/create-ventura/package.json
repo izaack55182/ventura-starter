@@ -1,7 +1,7 @@
 {
 	"name": "create-ventura",
 	"version": "0.1.0",
-	"description": "Crea un proyecto nuevo con el Ventura Stack (React Router v7 + Bun + Cloudflare Workers).",
+	"description": "Crea un proyecto nuevo con el Ventura Stack (React Router v8 + Bun + Cloudflare Workers).",
 	"type": "module",
 	"bin": {
 		"create-ventura": "index.mjs"

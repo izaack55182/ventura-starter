@@ -18,7 +18,7 @@ export function MobileNavigation() {
 		<div>
 			<Sheet open={open} onOpenChange={setOpen}>
 				<SheetTrigger asChild>
-					<Button variant="ghost" size="icon" className="rounded-full">
+					<Button variant="ghost" size="icon">
 						<Icon name="menu" className="size-5 text-foreground" />
 						<span className="sr-only">Abrir menu</span>
 					</Button>
@@ -63,10 +63,7 @@ export function MobileNavigation() {
 
 					{user ? (
 						<div className="border-t border-border bg-muted/30 p-5">
-							<div className="flex items-center gap-3">
-								<UserDropdown />
-								<span className="text-sm font-semibold text-foreground">Mi cuenta</span>
-							</div>
+							<UserDropdown className="w-full" align="start" />
 						</div>
 					) : null}
 				</SheetContent>

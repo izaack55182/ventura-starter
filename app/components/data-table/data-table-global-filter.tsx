@@ -1,4 +1,4 @@
-import type { Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
 import { useNavigate, useNavigation } from 'react-router'
 import { Icon } from '@/components/ui/icon'
 // COMPONENTS
@@ -8,19 +8,20 @@ import { Label } from '@/components/ui/label'
 import useUpdateSearchParams from '@/utils/hooks/use-update-search-params'
 import { useDebounce } from '@/utils/misc'
 import { LoadingSpinner } from '../loading-spinner'
+import type { DataTableInstance } from './features'
 
 // TYPES & SCHEMAS
 import type { DataTableInputFilterField } from './types'
 
-type DataTableGlobalFilterProps<TData> = Omit<
+type DataTableGlobalFilterProps<TData extends RowData> = Omit<
 	DataTableInputFilterField<TData>,
 	'value' | 'type'
 > & {
-	table: Table<TData>
+	table: DataTableInstance<TData>
 	value: string
 }
 
-export function DataTableGlobalFilter<TData>({
+export function DataTableGlobalFilter<TData extends RowData>({
 	table,
 	value: _value,
 }: DataTableGlobalFilterProps<TData>) {
@@ -29,7 +30,7 @@ export function DataTableGlobalFilter<TData>({
 	const navigation = useNavigation()
 	const { updateSearchParams } = useUpdateSearchParams()
 
-	const filterValue = table.getState().globalFilter
+	const filterValue = table.state.globalFilter
 	const filters = typeof filterValue === 'string' ? filterValue : ''
 
 	// El spinner solo aparece si la navegación actual fue disparada por una búsqueda
@@ -39,7 +40,7 @@ export function DataTableGlobalFilter<TData>({
 	const debouncedNavigate = useDebounce((val: string | null) => {
 		navigate(
 			{
-				search: updateSearchParams({ search: val }),
+				search: updateSearchParams({ search: val, offset: null }),
 			},
 			{ replace: true, preventScrollReset: true }
 		)

@@ -1,9 +1,8 @@
 // CORE
 
-import type { Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 // COMPONENTS
 import {
 	Command,
@@ -11,30 +10,32 @@ import {
 	CommandGroup,
 	CommandItem,
 	CommandList,
-	CommandSeparator,
 } from '@/components/ui/command'
 import { Icon } from '@/components/ui/icon'
+import { menuItemClassName } from '@/components/ui/menu-styles'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Sortable, SortableDragHandle, SortableItem } from '@/components/ui/sortable'
+import { cn } from '@/utils/misc'
+import type { DataTableInstance } from './features'
 
-interface DataTableViewOptionsProps<TData> {
-	table: Table<TData>
+interface DataTableViewOptionsProps<TData extends RowData> {
+	table: DataTableInstance<TData>
 }
 
-export function DataTableViewOptions<TData>({ table }: DataTableViewOptionsProps<TData>) {
-	const enableColumnOrdering = true
-
+export function DataTableViewOptions<TData extends RowData>({
+	table,
+}: DataTableViewOptionsProps<TData>) {
 	const [open, setOpen] = useState(false)
 	const [drag, setDrag] = useState(false)
-	const [search] = useState('')
 
-	const columnOrder = table.getState().columnOrder
+	const columnOrder = table.state.columnOrder
 
 	const sortedColumns = useMemo(
 		() =>
-			table.getAllColumns().sort((a, b) => {
-				return columnOrder.indexOf(a.id) - columnOrder.indexOf(b.id)
-			}),
+			// Copia: getAllColumns() devuelve el array interno memorizado por TanStack
+			[...table.getAllColumns()].sort(
+				(a, b) => columnOrder.indexOf(a.id) - columnOrder.indexOf(b.id)
+			),
 		[columnOrder, table.getAllColumns]
 	)
 
@@ -45,26 +46,23 @@ export function DataTableViewOptions<TData>({ table }: DataTableViewOptionsProps
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger asChild>
-				<Button
-					variant="ghost"
-					role="combobox"
-					aria-expanded={open}
-					className="gap-2 rounded-full text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-				>
+				<Button variant="outline" size="sm">
 					<span>Columnas ({totalColumns})</span>
-					<Icon name="chevron-down" className="h-3.5 w-3.5 text-primary" />
+					<Icon name="chevron-down" className="text-muted-foreground" />
 				</Button>
 			</PopoverTrigger>
-			<PopoverContent side="bottom" align="end" className="w-[200px] p-0">
-				<Command>
+			<PopoverContent side="bottom" align="end" className="w-56 p-1.5">
+				<Command className="rounded-none! bg-transparent p-0">
 					<CommandList>
-						<CommandEmpty>No option found.</CommandEmpty>
-						<CommandGroup heading="Columnas visibles">
-							<CommandSeparator className="mb-2" />
+						<CommandEmpty>No hay columnas.</CommandEmpty>
+						<CommandGroup
+							heading="Columnas visibles"
+							className="p-0 **:[[cmdk-group-heading]]:px-3"
+						>
 							<Sortable
 								value={sortedColumns.map((c) => ({ id: c.id }))}
 								onValueChange={(items) => table.setColumnOrder(items.map((c) => c.id))}
-								overlay={<div className="h-8 w-full rounded-md bg-muted/60" />}
+								overlay={<div className="h-9 w-full rounded-xl bg-muted/60" />}
 								onDragStart={() => setDrag(true)}
 								onDragEnd={() => setDrag(false)}
 								onDragCancel={() => setDrag(false)}
@@ -78,30 +76,29 @@ export function DataTableViewOptions<TData>({ table }: DataTableViewOptionsProps
 											<CommandItem
 												value={column.id}
 												onSelect={() => column.toggleVisibility(!column.getIsVisible())}
-												className={'capitalize'}
+												// El check de la derecha lo pinta CommandItem
+												data-checked={column.getIsVisible()}
+												aria-checked={column.getIsVisible()}
+												className={cn(
+													menuItemClassName,
+													'cursor-pointer capitalize',
+													!column.getIsVisible() && 'text-muted-foreground'
+												)}
 												disabled={drag}
 											>
-												<Checkbox
-													checked={column.getIsVisible()}
-													className="mr-2 pointer-events-none"
-													aria-hidden="true"
-												/>
-												<span className="flex-1 text-sm">
+												<SortableDragHandle
+													variant="ghost"
+													size="icon"
+													className="-ml-1 size-5 text-muted-foreground"
+													aria-label="Mover columna"
+													// Pulsar el asa no debe ocultar la columna
+													onClick={(event) => event.stopPropagation()}
+												>
+													<Icon name="grip-vertical" className="size-4" aria-hidden="true" />
+												</SortableDragHandle>
+												<span className="flex-1 truncate">
 													{column.columnDef.meta?.label || column.id}
 												</span>
-												{enableColumnOrdering && !search ? (
-													<SortableDragHandle
-														variant="ghost"
-														size="icon"
-														className="ml-auto size-6"
-													>
-														<Icon
-															name="ellipsis"
-															className="size-4 text-zinc-400"
-															aria-hidden="true"
-														/>
-													</SortableDragHandle>
-												) : null}
 											</CommandItem>
 										</SortableItem>
 									))}

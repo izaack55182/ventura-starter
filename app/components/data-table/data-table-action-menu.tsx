@@ -63,8 +63,8 @@ export function DataTableActionMenu({
 						prefetch={primaryAction.prefetch ? 'intent' : undefined}
 						download={primaryAction.download}
 						className={cn(
-							buttonVariants({ variant: 'outline', size: 'sm' }),
-							'border-red-500/20 hover:border-red-500/40 text-red-600 hover:bg-red-500/5 font-semibold text-xs py-1.5 h-auto cursor-pointer'
+							buttonVariants({ variant: 'outline', size: 'xs' }),
+							'border-red-500/20 hover:border-red-500/40 text-red-600 hover:bg-red-500/5'
 						)}
 					>
 						{primaryAction.label}
@@ -75,28 +75,20 @@ export function DataTableActionMenu({
 			{remainingActions.length > 0 && (
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
-						<Button
-							variant="ghost"
-							size="icon"
-							className="size-8 text-zinc-400 hover:text-zinc-900 transition-colors cursor-pointer"
-						>
+						<Button variant="ghost" size="icon-sm" className="text-muted-foreground">
 							<Icon name="ellipsis" className="size-4" />
 							<span className="sr-only">Abrir menú</span>
 						</Button>
 					</DropdownMenuTrigger>
 					<DropdownMenuPortal>
-						<DropdownMenuContent
-							align="end"
-							className="w-44 rounded-2xl border border-border bg-popover shadow-xl p-1.5"
-							sideOffset={8}
-						>
+						<DropdownMenuContent align="end" className="w-44" sideOffset={8}>
 							{remainingActions.map((action, index) => {
 								const isDelete = action.type === ACTION_TYPE.DELETE
 								const isAccept = action.type === ACTION_TYPE.ACCEPT
 								return (
 									<React.Fragment key={index}>
 										{(isDelete || isAccept) && remainingActions.length > 1 && (
-											<DropdownMenuSeparator className="my-1 bg-border/50" />
+											<DropdownMenuSeparator />
 										)}
 										<DropdownMenuItem asChild>
 											{isDelete ? (
@@ -120,8 +112,7 @@ export function DataTableActionMenu({
 													prefetch={action.prefetch ? 'intent' : undefined}
 													download={action.download}
 													className={cn(
-														'flex items-center gap-2.5 w-full px-2.5 py-2 text-sm rounded-xl cursor-pointer font-medium outline-none',
-														'text-foreground/80 hover:bg-accent hover:text-foreground transition-colors'
+														'w-full cursor-pointer text-foreground/80 hover:text-foreground'
 													)}
 												>
 													<Icon name={action.icon} className="size-4 text-muted-foreground/70" />

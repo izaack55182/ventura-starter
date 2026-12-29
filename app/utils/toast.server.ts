@@ -36,7 +36,7 @@ let _toastSessionStorage:
 function getToastSessionStorage() {
 	if (!_toastSessionStorage) {
 		const env = getServerEnv()
-		const secrets = env.SESSION_SECRET ? env.SESSION_SECRET.split(',') : ['default_secret']
+		const secrets = env.SESSION_SECRET.split(',')
 
 		_toastSessionStorage = createCookieSessionStorage<unknown, ToastFlashData>({
 			cookie: {

@@ -1,22 +1,22 @@
-import type { Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
 import { useMemo } from 'react'
 // TYPES & SCHEMAS
 import type { DateRange } from 'react-day-picker'
 import { useNavigate } from 'react-router'
 // UTILS
 import useUpdateSearchParams from '@/utils/hooks/use-update-search-params'
-
 // COMPONENTS
 import { DatePickerWithRange } from './date-picker-with-range'
+import type { DataTableInstance } from './features'
 import { ARRAY_DELIMITER } from './schemas'
 import type { DataTableTimeRangeFilterField } from './types'
 import { isArrayOfDates } from './utils'
 
-type DataTableFilterTimeRangeProps<TData> = DataTableTimeRangeFilterField<TData> & {
-	table: Table<TData>
+type DataTableFilterTimeRangeProps<TData extends RowData> = DataTableTimeRangeFilterField<TData> & {
+	table: DataTableInstance<TData>
 }
 
-export function DataTableFilterTimeRange<TData>({
+export function DataTableFilterTimeRange<TData extends RowData>({
 	table,
 	value: _value,
 }: DataTableFilterTimeRangeProps<TData>) {
@@ -60,6 +60,7 @@ export function DataTableFilterTimeRange<TData>({
 			{
 				search: updateSearchParams({
 					[value]: urlValue,
+					offset: null,
 				}),
 			},
 			{

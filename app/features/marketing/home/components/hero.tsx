@@ -1,4 +1,3 @@
-import { motion } from 'motion/react'
 import { WavyBackground } from '@/components/ui/animation/wavy-background'
 import { Button } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
@@ -58,13 +57,13 @@ export function Hero() {
 			<div className="relative z-10 flex flex-col items-center max-w-4xl mx-auto w-full">
 				<div className="mb-3 md:mb-4 flex flex-col items-center">
 					<Logo variant="long" className="w-44 sm:w-56 md:w-64 lg:w-80 h-auto mb-3 md:mb-4" />
-					<h1 className="text-center text-h4 sm:text-h3 md:text-h2 lg:text-h1 font-bold tracking-tight text-foreground animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-100 leading-tight">
+					<h1 className="text-center text-h4 sm:text-h3 md:text-h2 lg:text-h1 font-bold tracking-tight text-foreground leading-tight">
 						El Stack de React para la Web
 					</h1>
 				</div>
 
 				{/* ── 2. Subtitle ── */}
-				<p className="text-base sm:text-lg md:text-xl text-foreground text-center leading-relaxed mb-6 md:mb-8 animate-in fade-in slide-in-from-bottom-6 duration-1000 delay-300">
+				<p className="text-base sm:text-lg md:text-xl text-foreground text-center leading-relaxed mb-6 md:mb-8">
 					Ventura te permite crear{' '}
 					<span className="font-bold text-foreground">aplicaciones web de alto rendimiento</span>{' '}
 					<br />
@@ -73,62 +72,33 @@ export function Hero() {
 
 				{/* ── 3. CTAs ── */}
 				<div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 w-full max-w-xs sm:max-w-none px-4 sm:px-0 sm:w-auto animate-in fade-in slide-in-from-bottom-10 duration-1000 delay-500">
-					<Button size="lg" className="w-full sm:w-auto gap-2 font-semibold">
+					<Button size="lg" className="w-full sm:w-auto">
 						Comenzar
 						<Icon name="arrow-right" className="size-4" />
 					</Button>
-					<Button size="lg" variant="secondary" className="w-full sm:w-auto gap-2 font-semibold">
+					<Button size="lg" variant="secondary" className="w-full sm:w-auto">
 						Documentación
 					</Button>
 				</div>
-				<motion.span
-					className="text-[10px] sm:text-xs font-semibold text-zinc-450 mt-6 sm:mt-8 block"
-					initial={{ opacity: 0 }}
-					whileInView={{ opacity: 1 }}
-					viewport={{ once: true }}
-					transition={{ duration: 0.4, delay: 0.2 }}
-				>
+				<span className="text-[10px] sm:text-xs font-semibold text-zinc-450 mt-6 sm:mt-8 block animate-in fade-in fill-mode-backwards duration-500 delay-200 motion-reduce:animate-none">
 					— Ventura funciona con —
-				</motion.span>
+				</span>
 
 				<TooltipProvider>
-					<motion.div
-						className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 mt-4 w-full px-4"
-						variants={{
-							hidden: { opacity: 0 },
-							show: {
-								opacity: 1,
-								transition: {
-									staggerChildren: 0.1,
-									delayChildren: 0.25,
-								},
-							},
-						}}
-						initial="hidden"
-						whileInView="show"
-						viewport={{ once: true }}
-					>
-						{BRANDS.map((brand) => (
+					<div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 mt-4 w-full px-4">
+						{BRANDS.map((brand, index) => (
 							<Tooltip key={brand.name}>
 								<TooltipTrigger asChild>
-									<motion.div
-										variants={{
-											hidden: { opacity: 0, scale: 0.8, y: 15 },
-											show: {
-												opacity: 1,
-												scale: 1,
-												y: 0,
-												transition: { type: 'spring', stiffness: 300, damping: 20 },
-											},
-										}}
-										className="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center bg-card border border-border shadow-md transition-all duration-300 hover:scale-110 hover:-rotate-6 hover:border-zinc-350 dark:hover:border-zinc-700 cursor-default"
+									<div
+										style={{ animationDelay: `${250 + index * 100}ms` }}
+										className="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center bg-card border border-border shadow-md transition-all duration-300 hover:scale-110 hover:-rotate-6 hover:border-zinc-350 dark:hover:border-zinc-700 cursor-default animate-in fade-in zoom-in-75 slide-in-from-bottom-4 fill-mode-backwards motion-reduce:animate-none"
 									>
 										<img
 											src={brand.src}
 											alt={brand.alt}
 											className="w-7 h-7 sm:w-8 sm:h-8 object-contain"
 										/>
-									</motion.div>
+									</div>
 								</TooltipTrigger>
 								<TooltipContent
 									style={
@@ -144,7 +114,7 @@ export function Hero() {
 								</TooltipContent>
 							</Tooltip>
 						))}
-					</motion.div>
+					</div>
 				</TooltipProvider>
 
 				{/* ── 4. Terminal snippet ── */}

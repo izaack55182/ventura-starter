@@ -8,6 +8,20 @@
 			"when": 1784738746114,
 			"tag": "0000_dazzling_grandmaster",
 			"breakpoints": true
+		},
+		{
+			"idx": 1,
+			"version": "7",
+			"when": 1798563761197,
+			"tag": "0001_unique_username",
+			"breakpoints": true
+		},
+		{
+			"idx": 2,
+			"version": "7",
+			"when": 1798574964780,
+			"tag": "0002_two_factor_attempts",
+			"breakpoints": true
 		}
 	]
 }

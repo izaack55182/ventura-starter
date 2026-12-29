@@ -1,25 +1,31 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
+/**
+ * El valor guardado se lee después de montar: el servidor no tiene localStorage y leerlo en el
+ * primer render provocaría un error de hidratación.
+ */
 export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T) => void] {
-	const [storedValue, setStoredValue] = useState<T>(() => {
-		if (typeof window === 'undefined') return initialValue
+	const [storedValue, setStoredValue] = useState<T>(initialValue)
+	const [defaultValue] = useState(initialValue)
+
+	useEffect(() => {
 		try {
 			const item = window.localStorage.getItem(key)
-			return item ? JSON.parse(item) : initialValue
-		} catch (_error) {
-			return initialValue
+			setStoredValue(item ? JSON.parse(item) : defaultValue)
+		} catch {
+			setStoredValue(defaultValue)
 		}
-	})
+	}, [key, defaultValue])
 
-	const setValue = (value: T | ((val: T) => T)) => {
-		try {
-			const valueToStore = value instanceof Function ? value(storedValue) : value
-			setStoredValue(valueToStore)
-			if (typeof window !== 'undefined') {
-				window.localStorage.setItem(key, JSON.stringify(valueToStore))
-			}
-		} catch (_error) {}
-	}
+	const setValue = useCallback(
+		(value: T) => {
+			setStoredValue(value)
+			try {
+				window.localStorage.setItem(key, JSON.stringify(value))
+			} catch {}
+		},
+		[key]
+	)
 
-	return [storedValue, setValue] as const
+	return [storedValue, setValue]
 }

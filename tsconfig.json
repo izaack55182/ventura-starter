@@ -8,7 +8,7 @@
 		"**/.client/**/*",
 		".react-router/types/**/*"
 	],
-	"exclude": ["functions", "@epic-web/config/typescript"],
+	"exclude": ["node_modules", "build"],
 	"compilerOptions": {
 		// Environment setup & latest features
 		"lib": ["ESNext", "DOM", "DOM.Iterable"],
@@ -33,7 +33,6 @@
 		"noUnusedLocals": false,
 		"noUnusedParameters": false,
 		"noPropertyAccessFromIndexSignature": false,
-		"baseUrl": ".",
 		"rootDirs": [".", "./.react-router/types"],
 		"paths": {
 			"@/*": ["./app/*"],

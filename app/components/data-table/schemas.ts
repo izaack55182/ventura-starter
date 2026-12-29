@@ -17,14 +17,19 @@ export const stringToBoolean = z
 	.pipe(z.boolean().optional())
 
 export const baseFilterSchema = z.object({
-	offset: z.coerce.number().default(0),
-	limit: z.coerce.number().max(10000).default(20),
-	sortDirection: z.enum(['asc', 'desc']).default('desc'),
+	// catch: un parámetro inválido en la URL usa el valor por defecto en vez de romper el loader
+	offset: z.coerce.number().int().min(0).default(0).catch(0),
+	limit: z.coerce.number().int().min(1).max(10000).default(20).catch(20),
+	sortDirection: z.enum(['asc', 'desc']).default('desc').catch('desc'),
 	sortColumn: z.string().optional(),
 	search: z.string().optional(),
 })
 
-export const DEFAULT_DATE_RANGE = `${startOfYear(new Date()).toISOString()},${endOfDay(new Date()).toISOString()}`
+/** Función y no constante: en Workers la fecha a nivel de módulo es 1970 */
+export function getDefaultDateRange() {
+	const now = new Date()
+	return [startOfYear(now).toISOString(), endOfDay(now).toISOString()].join(ARRAY_DELIMITER)
+}
 
 export const dateRangeSchema = z.string().transform((val, ctx) => {
 	const [fromStr, toStr] = val.split(ARRAY_DELIMITER)

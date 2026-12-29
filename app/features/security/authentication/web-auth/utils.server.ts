@@ -1,21 +1,18 @@
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server'
 import { createCookie } from 'react-router'
 import { z } from 'zod'
+import { getServerEnv } from '@/utils/env.server'
 import { getDomainUrl } from '@/utils/misc.tsx'
 
-const sessionSecret = process.env.SESSION_SECRET
-
-if (!sessionSecret) {
-	throw new Error('SESSION_SECRET must be configured to use passkeys.')
-}
+const env = getServerEnv()
 
 export const passkeyCookie = createCookie('web-challenge', {
 	path: '/',
 	sameSite: 'lax',
 	httpOnly: true,
 	maxAge: 60 * 60 * 2,
-	secure: process.env.NODE_ENV === 'production',
-	secrets: [sessionSecret],
+	secure: env.NODE_ENV === 'production',
+	secrets: env.SESSION_SECRET.split(','),
 })
 
 export const PasskeyCookieSchema = z.object({

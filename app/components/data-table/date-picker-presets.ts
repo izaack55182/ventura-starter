@@ -12,9 +12,8 @@ import {
 	subYears,
 } from 'date-fns'
 
-const now = new Date()
-
-export const presets = [
+/** Función y no constante: en Workers la fecha a nivel de módulo es 1970 */
+export const getPresets = (now = new Date()) => [
 	{
 		id: 1,
 		label: 'Hoy',

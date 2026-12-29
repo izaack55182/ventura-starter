@@ -1,29 +1,35 @@
 // CORE
 
-import type { Column } from '@tanstack/react-table'
+import type { Column, RowData } from '@tanstack/react-table'
 import { Link } from 'react-router'
 // COMPONENTS
 import { Icon } from '@/components/ui/icon'
 import useUpdateSearchParams from '@/utils/hooks/use-update-search-params'
 // UTILS
 import { cn } from '@/utils/misc'
+import type { DataTableFeatures } from './features'
 
-interface DataTableColumnHeaderProps<TData, TValue> extends React.HTMLAttributes<HTMLDivElement> {
-	column: Column<TData, TValue>
+interface DataTableColumnHeaderProps<TData extends RowData, TValue>
+	extends React.HTMLAttributes<HTMLDivElement> {
+	column: Column<DataTableFeatures, TData, TValue>
 	title?: string
 }
 
-export function DataTableColumnHeader<TData, TValue>({
+export function DataTableColumnHeader<TData extends RowData, TValue>({
 	column,
 	title,
 	className,
 }: DataTableColumnHeaderProps<TData, TValue>) {
 	const { updateSearchParams } = useUpdateSearchParams()
 
-	const columnTitle = title || (column.columnDef.meta as { label?: string })?.label || column.id
+	const columnTitle = title || column.columnDef.meta?.label || column.id
 
 	if (!column.getCanSort()) {
-		return <div className={cn('text-xs font-bold text-zinc-500', className)}>{columnTitle}</div>
+		return (
+			<div className={cn('text-xs font-medium text-muted-foreground', className)}>
+				{columnTitle}
+			</div>
+		)
 	}
 
 	const currentSort = column.getIsSorted()
@@ -36,19 +42,11 @@ export function DataTableColumnHeader<TData, TValue>({
 					search: updateSearchParams({
 						sortDirection: sortDirection || null,
 						sortColumn: sortDirection ? column.id : null,
+						offset: null,
 					}),
 				}}
 				preventScrollReset
 				prefetch="intent"
-				onClick={() => {
-					if (currentSort === 'desc') {
-						column.toggleSorting(false)
-					} else if (currentSort === 'asc') {
-						column.clearSorting()
-					} else {
-						column.toggleSorting(true)
-					}
-				}}
 				className={cn(
 					'inline-flex items-center justify-center whitespace-nowrap rounded-full text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
 					'h-8 px-3 -ml-3 group',
@@ -57,7 +55,7 @@ export function DataTableColumnHeader<TData, TValue>({
 						: 'bg-transparent text-muted-foreground hover:bg-primary/10 hover:text-primary'
 				)}
 			>
-				<span className="text-xs font-bold">{columnTitle}</span>
+				<span className="text-xs font-medium">{columnTitle}</span>
 
 				<div
 					className={cn(

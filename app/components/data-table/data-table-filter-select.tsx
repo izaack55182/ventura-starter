@@ -1,7 +1,6 @@
-import type { Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
 import { useNavigate } from 'react-router'
 import { Label } from '@/components/ui/label'
-
 // COMPONENTS
 import {
 	Select,
@@ -12,15 +11,16 @@ import {
 } from '@/components/ui/select'
 // UTILS
 import useUpdateSearchParams from '@/utils/hooks/use-update-search-params'
+import type { DataTableInstance } from './features'
 
 // TYPES
 import type { DataTableSelectFilterField } from './types'
 
-type DataTableFilterSelectProps<TData> = DataTableSelectFilterField<TData> & {
-	table: Table<TData>
+type DataTableFilterSelectProps<TData extends RowData> = DataTableSelectFilterField<TData> & {
+	table: DataTableInstance<TData>
 }
 
-export function DataTableFilterSelect<TData>({
+export function DataTableFilterSelect<TData extends RowData>({
 	table,
 	value: _value,
 	options,
@@ -51,7 +51,7 @@ export function DataTableFilterSelect<TData>({
 					column?.setFilterValue(val)
 					navigate(
 						{
-							search: updateSearchParams({ [value]: val ?? null }),
+							search: updateSearchParams({ [value]: val ?? null, offset: null }),
 						},
 						{ replace: true, preventScrollReset: true }
 					)

@@ -1,4 +1,4 @@
-import type { Table } from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
 import { useNavigate } from 'react-router'
 import { DataTableSlider } from '@/components/ui/data-table-slider'
 // COMPONENTS
@@ -7,16 +7,17 @@ import { Label } from '@/components/ui/label'
 // UTILS
 import useUpdateSearchParams from '@/utils/hooks/use-update-search-params'
 import { useDebounce } from '@/utils/misc'
+import type { DataTableInstance } from './features'
 // TYPES & SCHEMAS
 import { SLIDER_DELIMITER } from './schemas'
 import type { DataTableSliderFilterField } from './types'
 import { isArrayOfNumbers } from './utils'
 
-type DataTableFilterSliderProps<TData> = DataTableSliderFilterField<TData> & {
-	table: Table<TData>
+type DataTableFilterSliderProps<TData extends RowData> = DataTableSliderFilterField<TData> & {
+	table: DataTableInstance<TData>
 }
 
-export function DataTableFilterSlider<TData>({
+export function DataTableFilterSlider<TData extends RowData>({
 	table,
 	value: _value,
 	min,
@@ -44,6 +45,7 @@ export function DataTableFilterSlider<TData>({
 			{
 				search: updateSearchParams({
 					[value]: newValue.join(SLIDER_DELIMITER),
+					offset: null,
 				}),
 			},
 			{ replace: true, preventScrollReset: true }

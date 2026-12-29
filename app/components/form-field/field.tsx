@@ -1,5 +1,4 @@
 import type { FieldMetadata } from '@conform-to/react'
-import { motion } from 'framer-motion'
 import { type ReactNode, useId } from 'react'
 import { cn } from '@/utils/misc'
 import { Icon } from '../ui/icon'
@@ -57,11 +56,9 @@ export function FieldError({ errors, id }: { errors?: string[] | null; id?: stri
 	if (!errors?.length) return null
 
 	return (
-		<motion.div
+		<div
 			id={id}
-			initial={{ opacity: 0, height: 0 }}
-			animate={{ opacity: 1, height: 'auto' }}
-			className="flex flex-col gap-1.5 mt-1"
+			className="flex flex-col gap-1.5 mt-1 animate-in fade-in slide-in-from-top-1 duration-300 motion-reduce:animate-none"
 		>
 			{errors.map((error, i) => (
 				<div key={i} className="flex items-center gap-1.5 text-destructive">
@@ -69,6 +66,6 @@ export function FieldError({ errors, id }: { errors?: string[] | null; id?: stri
 					<span className="text-body-2xs font-medium tracking-tight leading-none">{error}</span>
 				</div>
 			))}
-		</motion.div>
+		</div>
 	)
 }

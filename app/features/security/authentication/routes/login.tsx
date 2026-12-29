@@ -2,7 +2,7 @@ import { getFormProps, getInputProps, useForm } from '@conform-to/react'
 import { getZodConstraint, parseWithZod } from '@conform-to/zod'
 import { startAuthentication } from '@simplewebauthn/browser'
 import { useOptimistic, useState, useTransition } from 'react'
-import { data, Form, href, useNavigate, useSearchParams } from 'react-router'
+import { data, Form, href, Link, useNavigate, useSearchParams } from 'react-router'
 import { HoneypotInputs } from 'remix-utils/honeypot/react'
 import { z } from 'zod'
 import { GeneralErrorBoundary } from '@/components/error-boundary'
@@ -129,7 +129,15 @@ export default function LoginPage({ actionData }: Route.ComponentProps) {
 							/>
 
 							<div className="space-y-1">
-								<span className="text-[11px] font-bold text-foreground/70">Contraseña</span>
+								<div className="flex items-center justify-between">
+									<span className="text-[11px] font-bold text-foreground/70">Contraseña</span>
+									<Link
+										to="/forgot-password"
+										className="text-[11px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+									>
+										¿Olvidaste tu contraseña?
+									</Link>
+								</div>
 								<Field
 									labelProps={{ children: 'Contraseña', className: 'sr-only' }}
 									inputProps={{
@@ -150,8 +158,8 @@ export default function LoginPage({ actionData }: Route.ComponentProps) {
 
 						<div className="flex justify-center pt-2">
 							<StatusButton
-								className="h-12 w-full rounded-xl font-medium"
-								variant="outline"
+								className="w-full"
+								size="lg"
 								status={isPending ? 'pending' : (form.status ?? 'idle')}
 								type="submit"
 								disabled={isPending}
@@ -242,6 +250,7 @@ function PasskeyLogin({ redirectTo }: { redirectTo: string | null }) {
 				id="passkey-login-button"
 				aria-describedby="passkey-login-button-error"
 				className="w-full"
+				size="lg"
 				variant="outline"
 				status={isPending ? 'pending' : error ? 'error' : 'idle'}
 				type="submit"

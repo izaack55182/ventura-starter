@@ -1,6 +1,6 @@
 # Ventura Stack — Documentación Técnica
 
-> React Router v7 · Cloudflare Workers · Bun · Tailwind CSS v4 · shadcn/ui
+> React Router v8 · Cloudflare Workers · Bun · Tailwind CSS v4 · shadcn/ui
 
 <div align="center">
   <img src="./public/images/logo/ventura-long-dark.svg" alt="Arquitectura del Ventura Stack" width="100%" />
@@ -18,11 +18,11 @@ Este stack nació adoptando las mejores ideas, convenciones y patrones de arquit
 | Capa           | Tecnología                                    |
 | -------------- | --------------------------------------------- |
 | **Runtime**    | Bun (local + CI)                              |
-| **Framework**  | React Router v7 (SSR, framework mode)         |
+| **Framework**  | React Router v8 (SSR, framework mode)         |
 | **Hosting**    | Cloudflare Workers + Static Assets (nativo)   |
-| **Build**      | Vite 7 + `@cloudflare/vite-plugin`            |
+| **Build**      | Vite 8 + `@cloudflare/vite-plugin`            |
 | **Estilos**    | Tailwind CSS v4 + shadcn/ui + MagicUI         |
-| **Lenguaje**   | TypeScript 5.9                                |
+| **Lenguaje**   | TypeScript 7                                  |
 | **Base de datos** | PostgreSQL + Drizzle ORM (`postgres-js`)     |
 | **Validación** | Zod                                           |
 | **Seguridad**  | Honeypot · rate-limit nativo · secure-headers |
@@ -293,7 +293,8 @@ export default defineConfig({
 | `bun run dev:cloudflare` | Desarrollo en workerd con `.dev.vars` (Cloudflare/Neon) |
 | `bun run build`      | Build local sin runtime de Cloudflare |
 | `bun run build:cloudflare` | Build para Cloudflare Workers |
-| `bun run preview`    | Build + `vite preview` (worker en local)   |
+| `bun run preview`    | Build + `vite preview` (Node)              |
+| `bun run preview:cloudflare` | Lo mismo, con el Worker en local   |
 | `bun run deploy`     | Build + `wrangler deploy` (manual)         |
 | `bun run typecheck`  | `wrangler types` + `react-router typegen` + `tsc` |
 | `bun run lint`       | Biome check (lint + formato)               |
@@ -445,7 +446,7 @@ bun run dev
 bun run typecheck
 
 # Preview con Wrangler (simula Cloudflare)
-bun run preview
+bun run preview:cloudflare
 ```
 
 ### Notas importantes

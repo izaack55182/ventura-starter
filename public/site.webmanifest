@@ -1,11 +1,11 @@
 {
 	"name": "Ventura Stack",
 	"short_name": "Ventura",
-	"description": "Ventura Stack is a full-stack web development framework built with React Router, Bun, Cloudflare, and more.",
+	"description": "Ventura Stack es un stack full-stack open-source con React Router, Bun, Cloudflare y más.",
 	"start_url": "/",
 	"display": "standalone",
-	"background_color": "#09090b",
-	"theme_color": "#09090b",
+	"background_color": "#111113",
+	"theme_color": "#111113",
 	"icons": [
 		{
 			"src": "/favicons/android-chrome-192x192.png",
