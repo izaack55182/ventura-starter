@@ -199,7 +199,9 @@ function main() {
 	log(
 		`  ${c.dim}3.${c.reset} ${c.bold}bun run db:up${c.reset}          arranca PostgreSQL en Docker`
 	)
-	log(`  ${c.dim}4.${c.reset} ${c.bold}bun run db:migrate${c.reset}     crea las tablas`)
+	log(
+		`  ${c.dim}4.${c.reset} ${c.bold}bun run db:migrate${c.reset}     crea las tablas (y ${c.bold}bun run db:seed${c.reset}, los roles)`
+	)
 	log(
 		`  ${c.dim}5.${c.reset} ${c.bold}bun run dev${c.reset}            arranca el servidor de desarrollo`
 	)

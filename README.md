@@ -58,7 +58,11 @@ bun run setup
 # Normal development with local PostgreSQL
 bun run db:up
 bun run db:migrate
+bun run db:seed
 bun run dev
+
+# Make an existing user an administrator
+bun run db:seed --admin user@example.com
 
 # Cloudflare Workers and Neon integration test
 bun run dev:cloudflare
