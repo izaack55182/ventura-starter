@@ -37,6 +37,23 @@ El stack usa PostgreSQL con Drizzle ORM y una conexión directa mediante `DATABA
 
 Cuando el ERP crezca en consultas concurrentes desde Cloudflare Workers, se recomienda incorporar **Cloudflare Hyperdrive**. Hyperdrive reutiliza conexiones hacia PostgreSQL y evita que múltiples aislamientos del Worker abran conexiones directas al proveedor de base de datos.
 
+### Cómo se manejan las conexiones
+
+| Dónde | Conexiones |
+| --- | --- |
+| Node/Bun (`bun run dev`, `preview`) | Un pool compartido: 5 en desarrollo, 10 en producción |
+| Workers | Una por petición, compartida por todas sus consultas |
+
+Workers no permite reutilizar un socket entre peticiones. El middleware de `app/root.tsx` abre un
+ámbito por petición (`app/utils/request-scope.server.ts`) y `db` guarda ahí su conexión. Dentro de
+`db.transaction` usa siempre `tx`: una consulta con `db` se quedaría esperando a la transacción.
+
+En producción, 200 peticiones simultáneas siguen siendo 200 conexiones, así que pon un pooler
+delante. Con Neon, usa la URL con `-pooler` como `DATABASE_URL` del Worker y la URL directa para
+las migraciones.
+
+### Cuándo pasar a Hyperdrive
+
 La adopción se deja intencionalmente para una fase posterior, cuando haya carga real que la justifique. La migración prevista es:
 
 1. Crear una configuración Hyperdrive apuntando al PostgreSQL de producción.

@@ -16,6 +16,7 @@ import {
 } from '@/features/security/access/role/constants'
 import { db } from '@/utils/db.server'
 import { combineHeaders, getRequestPath } from '@/utils/misc'
+import { oncePerRequest } from '@/utils/request-scope.server'
 import { redirectWithToast } from '@/utils/toast.server'
 import { authSessionStorage } from './session.server'
 
@@ -24,16 +25,26 @@ export const getSessionExpirationDate = () => new Date(Date.now() + SESSION_EXPI
 
 export const sessionKey = 'sessionId'
 
-export async function getUserId(request: Request) {
-	const authSession = await authSessionStorage.getSession(request.headers.get('cookie'))
-	const sessionId = authSession.get(sessionKey)
-	if (!sessionId) return null
-	const [session] = await db
-		.select({ userId: schema.session.userId, statusAccount: schema.user.statusAccount })
+function findSession(sessionId: string) {
+	return db
+		.select({
+			userId: schema.session.userId,
+			statusAccount: schema.user.statusAccount,
+		})
 		.from(schema.session)
 		.innerJoin(schema.user, eq(schema.user.id, schema.session.userId))
 		.where(and(eq(schema.session.id, sessionId), gt(schema.session.expirationDate, new Date())))
 		.limit(1)
+		.then(([session]) => session)
+}
+
+export async function getUserId(request: Request) {
+	const authSession = await authSessionStorage.getSession(request.headers.get('cookie'))
+	const sessionId = authSession.get(sessionKey)
+	if (!sessionId) return null
+	const session = await (request.method === 'GET'
+		? oncePerRequest(`session:${sessionId}`, () => findSession(sessionId))
+		: findSession(sessionId))
 
 	if (!session) {
 		throw redirect('/', {
@@ -42,10 +53,11 @@ export async function getUserId(request: Request) {
 			},
 		})
 	}
-	// Se comprueba en cada petición: desactivar una cuenta expulsa también a quien ya estaba dentro.
 	if (isAccountInactive(session.statusAccount)) {
 		throw await redirectWithToast('/login', INACTIVE_ACCOUNT_TOAST, {
-			headers: { 'set-cookie': await authSessionStorage.destroySession(authSession) },
+			headers: {
+				'set-cookie': await authSessionStorage.destroySession(authSession),
+			},
 		})
 	}
 	return session.userId
@@ -88,7 +100,6 @@ export async function isUserEmailUnique(email: string) {
 	})
 }
 
-/** `exceptUserId` permite que un usuario conserve su propio username al editar el perfil. */
 export async function isUsernameTaken(username: User['username'], exceptUserId?: User['id']) {
 	const existingUser = await db.query.user.findFirst({
 		where: and(
@@ -100,7 +111,6 @@ export async function isUsernameTaken(username: User['username'], exceptUserId?:
 	return Boolean(existingUser)
 }
 
-/** Un username no puede contener `@`, así que cada identificador apunta a una sola columna. */
 export async function getUserByUsernameOrEmail(usernameOrEmail: string) {
 	const identifier = usernameOrEmail.toLowerCase()
 	return db.query.user.findFirst({
@@ -132,7 +142,6 @@ export async function resetUserPassword({
 			.returning({ email: schema.user.email, username: schema.user.username })
 		if (!user) throw new Error('User not found')
 
-		// Quien conociera la contraseña anterior pierde el acceso, también con otro código pendiente
 		await tx.delete(schema.session).where(eq(schema.session.userId, userId))
 		await tx
 			.delete(schema.verification)
@@ -213,7 +222,10 @@ export async function signup({
 			userId: newUser.id,
 			expirationDate: getSessionExpirationDate(),
 		})
-		.returning({ id: schema.session.id, expirationDate: schema.session.expirationDate })
+		.returning({
+			id: schema.session.id,
+			expirationDate: schema.session.expirationDate,
+		})
 
 	if (!session) throw new Error('Failed to create session')
 
@@ -234,12 +246,10 @@ export async function logout(
 	const sessionId = authSession.get(sessionKey)
 
 	if (sessionId) {
-		// Con await: Workers cancela lo que siga pendiente al responder y la sesión seguiría viva
 		try {
 			await db.delete(schema.session).where(eq(schema.session.id, sessionId))
-		} catch (error) {
-			// biome-ignore lint/suspicious/noConsole: la cookie se borra igualmente, pero debe quedar rastro
-			console.error('No se pudo borrar la sesión al salir', error)
+		} catch {
+			// La cookie se borra igualmente
 		}
 	}
 
@@ -272,7 +282,10 @@ export async function verifyUserPasswordByEmail(email: string, password: User['p
 	if (!isValid) {
 		return null
 	}
-	return { id: userWithPassword.id, statusAccount: userWithPassword.statusAccount }
+	return {
+		id: userWithPassword.id,
+		statusAccount: userWithPassword.statusAccount,
+	}
 }
 
 export async function verifyUserPasswordByUsername(username: string, password: User['password']) {
@@ -290,7 +303,10 @@ export async function verifyUserPasswordByUsername(username: string, password: U
 	if (!isValid) {
 		return null
 	}
-	return { id: userWithPassword.id, statusAccount: userWithPassword.statusAccount }
+	return {
+		id: userWithPassword.id,
+		statusAccount: userWithPassword.statusAccount,
+	}
 }
 
 export async function verifyUserPasswordById(id: User['id'], password: User['password']) {

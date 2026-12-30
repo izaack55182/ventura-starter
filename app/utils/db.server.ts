@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import * as schema from '@/drizzle/schema.server'
 import { getServerEnv } from './env.server'
+import { oncePerRequest } from './request-scope.server'
 
 const env = getServerEnv()
 
@@ -11,32 +12,31 @@ const isCloudflareWorker =
 	(typeof globalThis !== 'undefined' && 'WebSocketPair' in globalThis) ||
 	(typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers')
 
-function getPostgresConfig() {
-	return {
-		prepare: false,
-		max: isCloudflareWorker ? 1 : env.NODE_ENV === 'production' ? 10 : 5,
-		idle_timeout: isCloudflareWorker ? 1 : undefined,
-	}
+function createDb(options: { max: number; idle_timeout?: number }) {
+	// prepare: false permite usar un pooler en modo transacción (Neon `-pooler`, PgBouncer)
+	const client = postgres(env.DATABASE_URL, { prepare: false, ...options })
+	return drizzle(client, { schema, casing: 'snake_case' })
 }
 
-let dbInstance: ReturnType<typeof drizzle<typeof schema>>
+type Database = ReturnType<typeof createDb>
 
-if (isCloudflareWorker) {
-	// Recreate connection per operation to prevent socket sharing errors in Workers
-	dbInstance = new Proxy({} as typeof dbInstance, {
-		get(_target, prop, _receiver) {
-			const client = postgres(env.DATABASE_URL, getPostgresConfig())
-			const instance = drizzle(client, { schema, casing: 'snake_case' })
+/**
+ * Workers no permite usar un socket desde otra petición, así que cada petición abre el suyo y
+ * lo comparte entre todas sus consultas. Como es uno solo, dentro de `db.transaction` hay que
+ * usar siempre `tx`: una consulta con `db` esperaría a que la propia transacción terminara.
+ */
+function createRequestDb(): Database {
+	const getDb = () => oncePerRequest('db', () => createDb({ max: 1, idle_timeout: 1 }))
+	return new Proxy({} as Database, {
+		get(_target, prop) {
+			const instance = getDb()
 			const value = Reflect.get(instance, prop)
 			return typeof value === 'function' ? value.bind(instance) : value
 		},
 	})
-} else {
-	// Use standard global connection pool persistence for Node.js/Bun servers
-	dbInstance = remember('db', () => {
-		const client = postgres(env.DATABASE_URL, getPostgresConfig())
-		return drizzle(client, { schema, casing: 'snake_case' })
-	})
 }
 
-export const db = dbInstance
+// En Node/Bun el proceso atiende todas las peticiones: un único pool compartido
+export const db = isCloudflareWorker
+	? createRequestDb()
+	: remember('db', () => createDb({ max: env.NODE_ENV === 'production' ? 10 : 5 }))

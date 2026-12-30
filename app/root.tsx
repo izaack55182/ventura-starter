@@ -29,6 +29,7 @@ import { useOptionalTheme } from './routes/resource/color-scheme.tsx'
 import fontStyleSheetUrl from './styles/font.css?url'
 import tailwindStyleSheetUrl from './styles/tailwind.css?url'
 import { getHoneypot } from './utils/honeypot.server.ts'
+import { runInRequestScope } from './utils/request-scope.server'
 import { getServerTimeHeader, makeTimings } from './utils/timing.server'
 import { getToast } from './utils/toast.server'
 
@@ -57,6 +58,9 @@ export const links: Route.LinksFunction = () => {
 		{ rel: 'stylesheet', href: fontStyleSheetUrl },
 	].filter(Boolean)
 }
+
+// Cubre loaders, actions y render: comparten conexión (en Workers) y consulta de sesión
+export const middleware: Route.MiddlewareFunction[] = [(_args, next) => runInRequestScope(next)]
 
 export async function loader({ request }: Route.LoaderArgs) {
 	const timing = makeTimings('root loader')
