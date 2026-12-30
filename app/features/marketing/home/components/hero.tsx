@@ -23,13 +23,6 @@ const BRANDS = [
 		text: '#ffffff',
 	},
 	{ name: 'Vitest', src: '/images/brands/vitest.svg', alt: '', bg: '#FCC72B', text: '#000000' },
-	{
-		name: 'Cloudflare Workers',
-		src: '/images/brands/cloudflare.svg',
-		alt: '',
-		bg: '#F38020',
-		text: '#ffffff',
-	},
 	{ name: 'Biome', src: '/images/brands/biomejs.svg', alt: '', bg: '#60A5FA', text: '#000000' },
 	{ name: 'Zod', src: '/images/brands/zod.svg', alt: '', bg: '#3068B7', text: '#ffffff' },
 	{
@@ -67,7 +60,7 @@ export function Hero() {
 					Ventura te permite crear{' '}
 					<span className="font-bold text-foreground">aplicaciones web de alto rendimiento</span>{' '}
 					<br />
-					con el poder de React Router y Cloudflare.
+					con el poder de React Router y Bun.
 				</p>
 
 				{/* ── 3. CTAs ── */}

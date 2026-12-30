@@ -5,8 +5,7 @@ const BASE_URL = `http://localhost:${PORT}`
 
 /**
  * E2E con navegador real contra el build de producción servido por `vite preview`
- * (runtime de Workers vía @cloudflare/vite-plugin). Distinto de Vitest, que cubre
- * unidad/componente en jsdom.
+ * (Node). Distinto de Vitest, que cubre unidad/componente en jsdom.
  */
 export default defineConfig({
 	testDir: './tests/e2e',
@@ -21,7 +20,7 @@ export default defineConfig({
 	},
 	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 	webServer: {
-		command: 'bun run preview:cloudflare',
+		command: 'bun run preview',
 		url: BASE_URL,
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000,

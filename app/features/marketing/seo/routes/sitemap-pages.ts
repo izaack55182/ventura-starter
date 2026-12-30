@@ -1,7 +1,7 @@
 import { generateSitemap } from '@forge42/seo-tools/sitemap'
 import { SITE_PAGES } from '@/config/site'
 import type { Route } from '@/rr/features/marketing/seo/routes/+types/sitemap-pages'
-import { getDomainUrl } from '@/utils/misc'
+import { getDomainUrl } from '@/utils/domain.server'
 
 export const loader = async ({ request }: Route.LoaderArgs) => {
 	const domain = getDomainUrl(request)

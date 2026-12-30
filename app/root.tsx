@@ -15,7 +15,9 @@ import { getUserId, logout } from '@/features/security/authentication/server/aut
 import { getRootUser } from '@/features/user/server/queries'
 import { ClientHintCheck, getHints } from '@/utils/client-hints'
 import { getColorScheme } from '@/utils/color-scheme.server'
-import { cn, combineHeaders, getDomainUrl } from '@/utils/misc'
+import { getDomainUrl } from '@/utils/domain.server'
+import { getClientEnv } from '@/utils/env.server'
+import { cn, combineHeaders } from '@/utils/misc'
 import { useNonce } from '@/utils/nonce-provider'
 import { buildOrganizationSchema, buildWebSiteSchema, JsonLd } from '@/utils/seo/json-ld'
 import { getMeta } from '@/utils/seo/meta'
@@ -59,7 +61,7 @@ export const links: Route.LinksFunction = () => {
 	].filter(Boolean)
 }
 
-// Cubre loaders, actions y render: comparten conexión (en Workers) y consulta de sesión
+// Cubre loaders, actions y render: comparten la consulta de sesión
 export const middleware: Route.MiddlewareFunction[] = [(_args, next) => runInRequestScope(next)]
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -100,10 +102,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 			toast,
 			origin,
 			honeyProps,
-			ENV: {
-				ALLOW_INDEXING:
-					(typeof process !== 'undefined' ? process.env.ALLOW_INDEXING : undefined) || 'true',
-			},
+			ENV: getClientEnv(),
 		},
 		{
 			headers: combineHeaders(toastHeaders, { 'Server-Timing': getServerTimeHeader(timing) }),

@@ -1,10 +1,5 @@
 import { defineAppHotkeys } from '@tanstack/react-hotkeys'
 
-/**
- * Único lugar donde se declaran los atajos de la app: de aquí salen también la ayuda (`?`)
- * y los textos de los botones. La acción se registra con `useHotkey` donde vive cada una.
- * `Mod` es Ctrl en Windows/Linux y ⌘ en Mac; una lista son teclas pulsadas una tras otra.
- */
 export const appHotkeys = defineAppHotkeys({
 	'app.search': {
 		hotkey: 'Mod+K',

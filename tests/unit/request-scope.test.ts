@@ -1,49 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
-const postgres = vi.hoisted(() => vi.fn())
-vi.mock('postgres', () => ({ default: postgres }))
-vi.mock('drizzle-orm/postgres-js', () => ({
-	drizzle: (client: object) => ({ select: () => client, insert: () => client }),
-}))
-
-describe('conexiones en Workers', () => {
-	beforeEach(() => {
-		vi.resetModules()
-		vi.stubGlobal('WebSocketPair', class {})
-		postgres.mockReset().mockImplementation(() => ({}))
-	})
-	afterEach(() => vi.unstubAllGlobals())
-
-	// resetModules crea otra instancia del ámbito: hay que usar la misma que db.server
-	async function load() {
-		const { db } = await import('@/utils/db.server')
-		const scope = await import('@/utils/request-scope.server')
-		return { db, ...scope }
-	}
-
-	it('todas las consultas de una petición comparten una conexión', async () => {
-		const { db, runInRequestScope } = await load()
-		await runInRequestScope(async () => {
-			const first = db.select()
-			await Promise.resolve()
-			expect(db.insert({} as never)).toBe(first)
-		})
-		expect(postgres).toHaveBeenCalledTimes(1)
-		expect(postgres).toHaveBeenCalledWith(undefined, expect.objectContaining({ max: 1 }))
-	})
-
-	it('dos peticiones simultáneas nunca comparten conexión', async () => {
-		const { db, runInRequestScope } = await load()
-		const request = () =>
-			runInRequestScope(async () => {
-				await Promise.resolve()
-				return db.select()
-			})
-		const [a, b] = await Promise.all([request(), request()])
-		expect(a).not.toBe(b)
-	})
-})
+import { describe, expect, it, vi } from 'vitest'
 
 describe('consulta de sesión', () => {
 	it('se comparte entre loaders, pero no con una action', async () => {
@@ -74,5 +30,6 @@ describe('consulta de sesión', () => {
 
 		await scope.runInRequestScope(() => getUserId(request('GET')))
 		expect(limit).toHaveBeenCalledTimes(3)
-	})
+		// Carga en frío todo el módulo de autenticación: con la máquina ocupada supera los 5 s
+	}, 20_000)
 })

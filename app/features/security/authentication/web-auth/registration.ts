@@ -4,7 +4,8 @@ import * as schema from '@/drizzle/schema.server.ts'
 import { requireUserId } from '@/features/security/authentication/server/auth.server.ts'
 import type { Route } from '@/rr/features/security/authentication/web-auth/+types/registration.ts'
 import { db } from '@/utils/db.server.ts'
-import { getDomainUrl, getErrorMessage } from '@/utils/misc.tsx'
+import { getDomainUrl } from '@/utils/domain.server'
+import { getErrorMessage } from '@/utils/misc.tsx'
 import {
 	getWebAuthnConfig,
 	PasskeyCookieSchema,

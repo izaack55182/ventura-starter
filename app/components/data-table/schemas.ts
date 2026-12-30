@@ -25,7 +25,7 @@ export const baseFilterSchema = z.object({
 	search: z.string().optional(),
 })
 
-/** Función y no constante: en Workers la fecha a nivel de módulo es 1970 */
+/** Función y no constante: a nivel de módulo quedaría fija la fecha de arranque del servidor */
 export function getDefaultDateRange() {
 	const now = new Date()
 	return [startOfYear(now).toISOString(), endOfDay(now).toISOString()].join(ARRAY_DELIMITER)

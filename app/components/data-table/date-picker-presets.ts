@@ -12,7 +12,7 @@ import {
 	subYears,
 } from 'date-fns'
 
-/** Función y no constante: en Workers la fecha a nivel de módulo es 1970 */
+/** Función y no constante: a nivel de módulo quedaría fija la fecha de arranque del servidor */
 export const getPresets = (now = new Date()) => [
 	{
 		id: 1,

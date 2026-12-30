@@ -1,8 +1,8 @@
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server'
 import { createCookie } from 'react-router'
 import { z } from 'zod'
+import { getDomainUrl } from '@/utils/domain.server'
 import { getServerEnv } from '@/utils/env.server'
-import { getDomainUrl } from '@/utils/misc.tsx'
 
 const env = getServerEnv()
 

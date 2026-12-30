@@ -14,5 +14,5 @@ pre-commit:
 pre-push:
   commands:
     typecheck:
-      # Chequeo de tipos completo antes de publicar (wrangler types + typegen + tsc).
+      # Chequeo de tipos completo antes de publicar (typegen + tsc).
       run: bun run typecheck

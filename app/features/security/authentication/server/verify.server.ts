@@ -11,7 +11,8 @@ import * as schema from '@/drizzle/schema.server'
 import type { twoFAVerifyVerificationType } from '@/features/user/routes/two-factor-verify'
 import { twoFAVerificationType } from '@/features/user/types'
 import { db } from '@/utils/db.server'
-import { getDomainUrl, getRequestPath } from '@/utils/misc'
+import { getDomainUrl } from '@/utils/domain.server'
+import { getRequestPath } from '@/utils/misc'
 import { generateTOTP, verifyTOTP } from '@/utils/totp.server'
 // TYPES & SCHEMAS
 import {

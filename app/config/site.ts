@@ -9,7 +9,7 @@ export const SITE_CONFIG = {
 	name: 'Ventura Stack',
 
 	/** Production domain — fallback for canonical and OG URLs. */
-	url: 'https://ventura-stack.claux.workers.dev',
+	url: 'https://ventura-stack.example.com',
 
 	/** Primary language — used in <html lang="">. */
 	lang: 'es',
@@ -19,7 +19,7 @@ export const SITE_CONFIG = {
 
 	/** Default site description. */
 	description:
-		'El stack open-source que combina React Router v8, Cloudflare Workers y Bun para llevar tu app al edge con 0ms de cold start.',
+		'El stack open-source que combina React Router v8, Bun y PostgreSQL para desplegar tu app en tu propio servidor.',
 
 	/** Default OG image (relative path from /public). */
 	ogImage: '/social-preview.jpg',

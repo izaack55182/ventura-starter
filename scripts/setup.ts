@@ -5,9 +5,9 @@
  * Personaliza una copia recién creada del template:
  *   1. Genera secrets aleatorios y crea `.env` desde `.env.example`.
  *   2. Renombra el proyecto COMPLETO a partir de un solo nombre:
- *      package.json, wrangler.toml (worker prod + dev) y app/config/site.ts
+ *      package.json y app/config/site.ts
  *      (name, url, twitterHandle, link del repo).
- *   3. Imprime los siguientes pasos (secrets de Cloudflare, deploy…).
+ *   3. Imprime los siguientes pasos.
  *
  * La identidad "vieja" se LEE de los archivos (no es un placeholder fijo), así
  * funciona sin importar cómo se llame el template del que clonaste.
@@ -33,7 +33,6 @@ const c = {
 	dim: '\x1b[2m',
 	green: '\x1b[32m',
 	cyan: '\x1b[36m',
-	yellow: '\x1b[33m',
 }
 // biome-ignore lint/suspicious/noConsole: los mensajes son la salida de este script
 const log = (m: string) => console.log(m)
@@ -107,23 +106,19 @@ function createEnvironmentFile(templateName: string, targetName: string) {
 function renameProject() {
 	const pkg = readFile('package.json')
 	const site = readFile('app/config/site.ts')
-	const wrangler = readFile('wrangler.toml')
 
-	// Identidad actual leída de los archivos (no placeholders fijos). Cada
-	// archivo declara la suya: `bun create` renombra package.json al nombre del
-	// directorio, así que puede divergir del worker name de wrangler.toml.
+	// Identidad actual leída de los archivos (no placeholders fijos).
 	const oldSlug = pkg?.match(/"name":\s*"([^"]+)"/)?.[1] ?? 'app'
-	const oldWorker = wrangler?.match(/^name\s*=\s*"([^"]+)"/m)?.[1] ?? oldSlug
 	const oldDisplay = site?.match(/name:\s*'([^']+)'/)?.[1] ?? oldSlug
 
 	const argName = getArg('name')
 	const argSlug = getArg('slug')
 	const displayName = argName ?? ask('Nombre del proyecto (visible)', oldDisplay)
 	const slug = toSlug(
-		argSlug ?? argName ?? ask('Slug (kebab-case, para worker/package)', toSlug(displayName))
+		argSlug ?? argName ?? ask('Slug (kebab-case, para package.json)', toSlug(displayName))
 	)
 
-	if (slug === oldSlug && slug === oldWorker && displayName === oldDisplay) {
+	if (slug === oldSlug && displayName === oldDisplay) {
 		info('Nombre sin cambios — se omite el renombrado.')
 		return
 	}
@@ -136,12 +131,6 @@ function renameProject() {
 		)
 	}
 
-	// wrangler.toml — reemplaza todas las apariciones del nombre viejo (cubre el
-	// worker de prod y el de dev "<slug>-dev", además de comentarios).
-	if (wrangler && slug !== oldWorker) {
-		writeFile('wrangler.toml', wrangler.split(oldWorker).join(slug))
-	}
-
 	// app/config/site.ts — name, url (cambia solo el subdominio), twitter y repo.
 	if (site) {
 		let next = site.replace(
@@ -151,7 +140,7 @@ function renameProject() {
 
 		const oldUrl = site.match(/url:\s*'([^']+)'/)?.[1]
 		if (oldUrl) {
-			const suffix = oldUrl.replace(/^https?:\/\/[^./]+/, '') // ej: .claux.workers.dev
+			const suffix = oldUrl.replace(/^https?:\/\/[^./]+/, '') // ej: .example.com
 			next = next.replace(`url: '${oldUrl}'`, `url: 'https://${slug}${suffix}'`)
 		}
 
@@ -199,12 +188,6 @@ function main() {
 	)
 	log(
 		`  ${c.dim}5.${c.reset} ${c.bold}bun run dev${c.reset}            arranca el servidor de desarrollo`
-	)
-	log(
-		`\n  ${c.yellow}Deploy a Cloudflare:${c.reset}\n` +
-			`    ${c.dim}• Secrets en GitHub (Actions): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID${c.reset}\n` +
-			`    ${c.dim}• Secrets del worker, antes del primer deploy: bun run secrets:push${c.reset}\n` +
-			`    ${c.dim}• Si no existe .github/workflows/deploy.yml, agrégalo o corre 'bunx wrangler deploy'.${c.reset}\n`
 	)
 }
 

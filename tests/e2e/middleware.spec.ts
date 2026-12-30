@@ -20,7 +20,7 @@ test.describe('Middleware & Security', () => {
 
 		// Esperamos que app.ts intercepte y haga un redirect 302 a /login
 		expect(response.status()).toBe(302)
-		// El Worker envía la URL absoluta
+		// La cabecera puede ser relativa o absoluta
 		expect(new URL(response.headers().location ?? '', response.url()).pathname).toBe('/login')
 	})
 })

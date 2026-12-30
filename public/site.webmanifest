@@ -1,7 +1,7 @@
 {
 	"name": "Ventura Stack",
 	"short_name": "Ventura",
-	"description": "Ventura Stack es un stack full-stack open-source con React Router, Bun, Cloudflare y más.",
+	"description": "Ventura Stack es un stack full-stack open-source con React Router, Bun, PostgreSQL y más.",
 	"start_url": "/",
 	"display": "standalone",
 	"background_color": "#111113",

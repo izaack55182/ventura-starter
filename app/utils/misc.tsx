@@ -56,14 +56,6 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * No uses X-Forwarded-Host/Proto: en Workers las puede enviar el cliente, y este dominio acaba
- * en los enlaces de los correos (recuperar contraseña) y en la validación de passkeys.
- */
-export function getDomainUrl(request: Request) {
-	return new URL(request.url).origin
-}
-
-/**
  * Ruta de la página que originó la petición. React Router pasa `request.url` sin normalizar, y en
  * navegaciones de cliente llega como `/ruta.data?_routes=…`, que no sirve como destino.
  */

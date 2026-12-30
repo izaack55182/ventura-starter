@@ -20,7 +20,8 @@ import { requireUserId } from '@/features/security/authentication/server/auth.se
 import { isCodeValid } from '@/features/security/authentication/server/verify.server'
 import type { Route } from '@/rr/features/user/routes/+types/two-factor-verify'
 import { db } from '@/utils/db.server'
-import { getDomainUrl, useIsPending } from '@/utils/misc'
+import { getDomainUrl } from '@/utils/domain.server'
+import { useIsPending } from '@/utils/misc'
 import { getMeta } from '@/utils/seo/meta'
 import { redirectWithToast } from '@/utils/toast.server'
 // QUERIES

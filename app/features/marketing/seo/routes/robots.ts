@@ -1,6 +1,6 @@
 import { generateRobotsTxt } from '@forge42/seo-tools/robots'
 import type { Route } from '@/rr/features/marketing/seo/routes/+types/robots'
-import { getDomainUrl } from '@/utils/misc'
+import { getDomainUrl } from '@/utils/domain.server'
 
 const PRIVATE_PATHS = [
 	'/c',
