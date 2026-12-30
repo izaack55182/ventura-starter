@@ -7,6 +7,7 @@ import { poweredBy } from 'hono/powered-by'
 import { Hono } from 'hono/quick'
 import { createHonoServer } from 'react-router-hono-server/bun'
 import sourceMapSupport from 'source-map-support'
+import { db } from '@/utils/db.server'
 import { getLoadContext } from './context'
 import { epicLogger } from './middleware/epic-logger'
 import { rateLimitMiddleware } from './middleware/rate-limit'
@@ -35,6 +36,8 @@ export default await createHonoServer({
 	app: new Hono(),
 	defaultLogger: false,
 	getLoadContext,
+	// Sin esto el contenedor ignora SIGTERM y Docker lo mata a mitad de las peticiones
+	onGracefulShutdown: () => db.$client.end({ timeout: 5 }),
 	configure: (server) => {
 		// Handle MCP agent
 		// server.get('/mcp', handleMcpHttpTransport)

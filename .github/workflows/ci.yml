@@ -1,10 +1,11 @@
 name: ✅ CI (validación en PRs)
 
-# Valida (lint, typecheck, tests, build) los PRs hacia vps. No despliega.
+# Valida (lint, typecheck, tests, build) los PRs hacia las ramas del VPS. No despliega:
+# lo hacen deploy-vps-main.yml y deploy-vps-dev.yml al hacer push.
 
 on:
   pull_request:
-    branches: [vps]
+    branches: [vps, vps-main, vps-dev]
 
 jobs:
   ci:

@@ -1,0 +1,59 @@
+name: 🧪 Deploy to VPS (Dev)
+
+on:
+  push:
+    branches: [vps-dev]
+
+# Un despliegue a la vez; no se cancela uno a medias
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-dev:
+    name: ✅ CI & 🌐 Deploy to VPS (Staging)
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
+      - name: 🍞 Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+
+      - name: 📦 Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: 🎨 Lint
+        run: bun run lint
+
+      - name: 🔍 Typecheck
+        run: bun run typecheck
+
+      - name: 🧪 Unit tests
+        run: bun run test
+
+      # El VPS aloja otros proyectos: todo se limita a esta carpeta y al proyecto
+      # de compose `ventura-staging`. La red del proxy es compartida: solo se crea si falta.
+      - name: 🚀 Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 20m
+          script: |
+            set -eu
+            cd /var/www/ventura-staging
+            git fetch origin
+            git checkout vps-dev
+            git pull --ff-only origin vps-dev
+            docker network inspect forma_proxy >/dev/null 2>&1 || docker network create forma_proxy
+            # Migra antes de reemplazar la app: si falla, la versión anterior sigue funcionando
+            docker compose --env-file .env.staging -f docker-compose.staging.yml build
+            docker compose --env-file .env.staging -f docker-compose.staging.yml run --rm -T migrate
+            docker compose --env-file .env.staging -f docker-compose.staging.yml up -d --wait

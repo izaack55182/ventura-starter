@@ -1,0 +1,28 @@
+# Caddy pide y renueva los certificados HTTPS y redirige http a https por su cuenta.
+# Los dominios salen de .env.proxy (ver docker-compose.proxy.yml).
+{
+	email {$ACME_EMAIL}
+}
+
+(ventura) {
+	encode zstd gzip
+
+	request_body {
+		max_size 10MB
+	}
+
+	# Caddy descarta el X-Forwarded-For que envíe el cliente y pone la IP real: de ella
+	# depende el rate limit de la app
+	reverse_proxy {args[0]} {
+		# Espera a la app mientras se reinicia en un despliegue, en vez de responder 502
+		lb_try_duration 15s
+	}
+}
+
+{$PRODUCTION_DOMAIN} {
+	import ventura ventura-production-web:3000
+}
+
+{$STAGING_DOMAIN} {
+	import ventura ventura-staging-web:3000
+}

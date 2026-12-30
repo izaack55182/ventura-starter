@@ -284,8 +284,44 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 | `bun run lint`       | Biome check (lint + formato)               |
 | `bun run format`     | Biome check --write (auto-fix)             |
 
-Los PRs hacia `vps` pasan lint, typecheck, tests y build (`.github/workflows/ci.yml`).
-**Pendiente:** el despliegue al VPS.
+Los PRs pasan lint, typecheck, tests y build (`.github/workflows/ci.yml`). Al hacer push se despliega
+solo: `vps-main` a producción (`/var/www/ventura-production`) y `vps-dev` a staging
+(`/var/www/ventura-staging`).
+
+## Despliegue en el VPS
+
+| Archivo | Qué levanta |
+| --- | --- |
+| `docker-compose.proxy.yml` + `Caddyfile` | Caddy con HTTPS automático, compartido |
+| `docker-compose.production.yml` | App, PostgreSQL y migraciones de producción |
+| `docker-compose.staging.yml` | Lo mismo para staging, con su propia base |
+
+Con el DNS ya apuntando al VPS, la primera vez:
+
+```bash
+cp .env.proxy.example .env.proxy                 # rellena los valores
+cp .env.production.example .env.production       # rellena los valores
+chmod 600 .env.proxy .env.production
+
+docker network create forma_proxy
+docker compose --env-file .env.production -f docker-compose.production.yml up -d --build --wait
+docker compose --env-file .env.proxy -f docker-compose.proxy.yml up -d
+```
+
+Para actualizar, migra antes de reemplazar la app. Si la migración falla, detente ahí: la versión
+anterior sigue funcionando. Con `up --build` directo, en cambio, la web se quedaría caída.
+
+```bash
+docker compose --env-file .env.production -f docker-compose.production.yml build &&
+docker compose --env-file .env.production -f docker-compose.production.yml run --rm migrate &&
+docker compose --env-file .env.production -f docker-compose.production.yml up -d --wait
+```
+
+Para crear los roles y el primer administrador:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.production.yml exec web bun run db:seed --admin tu@correo.com
+```
 
 ---
 

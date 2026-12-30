@@ -1,0 +1,28 @@
+# Secrets: nunca deben entrar en la imagen
+.env
+.env.*
+!.env.example
+.dev.vars*
+.secrets.*
+
+# Se instala y se compila dentro de la imagen
+node_modules
+build
+.react-router
+.wrangler
+
+.git
+.github
+.claude
+.vscode
+.idea
+coverage
+playwright-report
+test-results
+tests
+other/create-ventura
+Dockerfile
+docker-compose*.yml
+Caddyfile
+*.md
+*.log

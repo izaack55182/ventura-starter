@@ -1,0 +1,42 @@
+# Proxy con HTTPS, compartido por producción y staging. Se levanta una sola vez en el VPS:
+#   docker network create forma_proxy
+#   docker compose --env-file .env.proxy -f docker-compose.proxy.yml up -d
+#
+# Si el VPS ya tiene un proxy en los puertos 80 y 443, no uses este archivo: añade los dominios
+# del Caddyfile a ese proxy.
+name: ventura-proxy
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?}
+      PRODUCTION_DOMAIN: ${PRODUCTION_DOMAIN:?}
+      # Sin staging, queda en un dominio local que no pide certificado
+      STAGING_DOMAIN: ${STAGING_DOMAIN:-staging.localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificados: si se borra este volumen, hay que volver a pedirlos
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - proxy
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+networks:
+  proxy:
+    name: ${PROXY_NETWORK:-forma_proxy}
+    external: true
+
+volumes:
+  caddy_data:
+  caddy_config:
