@@ -20,7 +20,9 @@
  *
  * Es idempotente: no sobrescribe `.env` si ya existe.
  */
+import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { connect } from 'node:net'
 import { join } from 'node:path'
 import { generateSecret } from './lib/secrets'
 
@@ -81,7 +83,41 @@ function writeFile(relPath: string, content: string) {
 	ok(`Actualizado ${relPath}`)
 }
 
-function createEnvironmentFile(templateName: string, targetName: string) {
+const DEFAULT_POSTGRES_PORT = 5433
+
+/** Puertos que usan los contenedores de Docker, también los detenidos: volverán a pedirlos. */
+function getDockerPorts() {
+	const docker = (...args: string[]) =>
+		spawnSync('docker', args, { encoding: 'utf8', timeout: 10_000 }).stdout ?? ''
+	const ids = docker('ps', '-aq').split(/\s+/).filter(Boolean)
+	if (ids.length === 0) return new Set<number>()
+	const bindings = docker('inspect', '-f', '{{json .HostConfig.PortBindings}}', ...ids)
+	return new Set([...bindings.matchAll(/"HostPort":"(\d+)"/g)].map((match) => Number(match[1])))
+}
+
+function isListening(port: number) {
+	return new Promise<boolean>((resolve) => {
+		const socket = connect({ port, host: '127.0.0.1' })
+		const finish = (listening: boolean) => {
+			socket.destroy()
+			resolve(listening)
+		}
+		socket.once('connect', () => finish(true))
+		socket.once('error', () => finish(false))
+		// En Windows, un puerto cerrado tarda unos 2 s en responder
+		socket.setTimeout(300, () => finish(false))
+	})
+}
+
+/** Así varios proyectos creados con el template pueden estar encendidos a la vez. */
+async function findPostgresPort() {
+	const dockerPorts = getDockerPorts()
+	let port = DEFAULT_POSTGRES_PORT
+	while (dockerPorts.has(port) || (await isListening(port))) port++
+	return port
+}
+
+async function createEnvironmentFile(templateName: string, targetName: string) {
 	const examplePath = join(ROOT, templateName)
 	const targetPath = join(ROOT, targetName)
 
@@ -94,13 +130,15 @@ function createEnvironmentFile(templateName: string, targetName: string) {
 		return
 	}
 
+	const port = await findPostgresPort()
 	const content = readFileSync(examplePath, 'utf8')
+		.replaceAll(String(DEFAULT_POSTGRES_PORT), String(port))
 		.replace('dev_cookie_secret_change_me', generateSecret())
 		.replace('dev_session_secret_change_me', generateSecret())
 		.replace('dev_honeypot_secret_change_me', generateSecret())
 
 	writeFileSync(targetPath, content)
-	ok(`Creado ${targetName} con secrets aleatorios.`)
+	ok(`Creado ${targetName} con secrets aleatorios y PostgreSQL en el puerto ${port}.`)
 }
 
 /** Usan `<slug>-production`, `<slug>-staging`… como nombre de contenedores, volúmenes y carpetas. */
@@ -190,11 +228,11 @@ function renameProject() {
 	log(`\n${c.green}✓${c.reset} Proyecto renombrado a ${c.bold}${displayName}${c.reset} (${slug}).`)
 }
 
-function main() {
+async function main() {
 	log(`\n${c.bold}${c.cyan}⚡ Ventura Stack — setup${c.reset}\n`)
 
 	// 1. Secrets y variables de desarrollo
-	createEnvironmentFile('.env.example', '.env')
+	await createEnvironmentFile('.env.example', '.env')
 
 	// 2. Renombrado del proyecto. Corre si es interactivo, o si se pasó --name
 	//    (permite renombrar sin prompts: bun run setup --name "Mi App").
@@ -217,4 +255,4 @@ function main() {
 	)
 }
 
-main()
+await main()
