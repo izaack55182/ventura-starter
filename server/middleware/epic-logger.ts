@@ -8,9 +8,16 @@ function formatDuration(duration: number) {
 	return `${Math.floor(duration / 3600000)}h ${Math.floor((duration % 3600000) / 60000)}min`
 }
 
-function getUrl(url: URL) {
+/** Parámetros que no deben quedar en los logs: `code` es el código de verificación de un solo uso. */
+const SECRET_PARAMS = ['code']
+
+export function getLoggedUrl(url: URL) {
 	if (url.pathname === '/__manifest') return url.pathname
-	return url.pathname + url.search
+	const params = new URLSearchParams(url.search)
+	const secrets = SECRET_PARAMS.filter((name) => params.has(name))
+	if (secrets.length === 0) return url.pathname + url.search
+	for (const name of secrets) params.set(name, '***')
+	return `${url.pathname}?${params}`
 }
 
 export const epicLogger = (logger?: { logName?: string }) =>
@@ -29,7 +36,7 @@ export const epicLogger = (logger?: { logName?: string }) =>
 		}
 
 		const method = c.req.method
-		const url = getUrl(new URL(c.req.url))
+		const url = getLoggedUrl(new URL(c.req.url))
 
 		const epic = `${colors.bold}[🔍 ${'-'.repeat(name.length)} 🔍]${colors.reset}`
 		// biome-ignore lint/suspicious/noConsole: es la salida del logger

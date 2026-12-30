@@ -15,7 +15,7 @@ x-app: &app
   environment:
     APP_ENV: staging
     # La contraseña va dentro de una URL: usa solo letras y números
-    DATABASE_URL: postgres://ventura:${POSTGRES_PASSWORD:?}@postgres:5432/ventura
+    DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:?}@postgres:5432/app
   logging: &logging
     driver: json-file
     options:
@@ -27,13 +27,13 @@ services:
     image: postgres:15
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ventura
+      POSTGRES_USER: app
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
-      POSTGRES_DB: ventura
+      POSTGRES_DB: app
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ventura -d ventura"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U app -d app"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -67,7 +67,7 @@ services:
 
 networks:
   proxy:
-    name: ${PROXY_NETWORK:-forma_proxy}
+    name: ${PROXY_NETWORK:-proxy}
     external: true
 
 volumes:

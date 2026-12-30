@@ -5,8 +5,8 @@
  * Personaliza una copia recién creada del template:
  *   1. Genera secrets aleatorios y crea `.env` desde `.env.example`.
  *   2. Renombra el proyecto COMPLETO a partir de un solo nombre:
- *      package.json y app/config/site.ts
- *      (name, url, twitterHandle, link del repo).
+ *      package.json, app/config/site.ts (name, url, twitterHandle, link del repo)
+ *      y los archivos de despliegue (compose, Caddyfile y workflows).
  *   3. Imprime los siguientes pasos.
  *
  * La identidad "vieja" se LEE de los archivos (no es un placeholder fijo), así
@@ -103,12 +103,36 @@ function createEnvironmentFile(templateName: string, targetName: string) {
 	ok(`Creado ${targetName} con secrets aleatorios.`)
 }
 
+/** Usan `<slug>-production`, `<slug>-staging`… como nombre de contenedores, volúmenes y carpetas. */
+const DEPLOY_FILES = [
+	'docker-compose.production.yml',
+	'docker-compose.staging.yml',
+	'docker-compose.proxy.yml',
+	'Caddyfile',
+	'.github/workflows/deploy-vps-main.yml',
+	'.github/workflows/deploy-vps-dev.yml',
+	'README.md',
+]
+
+/** Sin esto, dos proyectos en el mismo VPS compartirían contenedores y base de datos. */
+function renameDeploy(oldSlug: string, slug: string) {
+	const names = new RegExp(`\\b${escapeRe(oldSlug)}-(production|staging|proxy|web)\\b`, 'g')
+	for (const file of DEPLOY_FILES) {
+		const content = readFile(file)
+		const next = content?.replace(names, `${slug}-$1`)
+		if (next && next !== content) writeFile(file, next)
+	}
+}
+
 function renameProject() {
 	const pkg = readFile('package.json')
 	const site = readFile('app/config/site.ts')
 
 	// Identidad actual leída de los archivos (no placeholders fijos).
 	const oldSlug = pkg?.match(/"name":\s*"([^"]+)"/)?.[1] ?? 'app'
+	const oldDeploy = readFile('docker-compose.production.yml')?.match(
+		/^name: (.+)-production$/m
+	)?.[1]
 	const oldDisplay = site?.match(/name:\s*'([^']+)'/)?.[1] ?? oldSlug
 
 	const argName = getArg('name')
@@ -118,7 +142,7 @@ function renameProject() {
 		argSlug ?? argName ?? ask('Slug (kebab-case, para package.json)', toSlug(displayName))
 	)
 
-	if (slug === oldSlug && displayName === oldDisplay) {
+	if (slug === oldSlug && displayName === oldDisplay && (!oldDeploy || slug === oldDeploy)) {
 		info('Nombre sin cambios — se omite el renombrado.')
 		return
 	}
@@ -130,6 +154,8 @@ function renameProject() {
 			pkg.replace(new RegExp(`("name":\\s*")${escapeRe(oldSlug)}(")`), `$1${slug}$2`)
 		)
 	}
+
+	if (oldDeploy && slug !== oldDeploy) renameDeploy(oldDeploy, slug)
 
 	// app/config/site.ts — name, url (cambia solo el subdominio), twitter y repo.
 	if (site) {

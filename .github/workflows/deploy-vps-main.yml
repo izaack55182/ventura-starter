@@ -15,6 +15,8 @@ permissions:
 jobs:
   deploy:
     name: ✅ CI & 🌐 Deploy to VPS
+    # Se activa con la variable VPS_DEPLOY=true en GitHub (Settings → Variables → Actions)
+    if: vars.VPS_DEPLOY == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: 📥 Checkout
@@ -52,7 +54,7 @@ jobs:
             git fetch origin
             git checkout vps-main
             git pull --ff-only origin vps-main
-            docker network inspect forma_proxy >/dev/null 2>&1 || docker network create forma_proxy
+            docker network inspect proxy >/dev/null 2>&1 || docker network create proxy
             # Migra antes de reemplazar la app: si falla, la versión anterior sigue funcionando
             docker compose --env-file .env.production -f docker-compose.production.yml build
             docker compose --env-file .env.production -f docker-compose.production.yml run --rm -T migrate

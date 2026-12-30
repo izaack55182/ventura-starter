@@ -73,8 +73,8 @@ Do not delete `app/drizzle/migrations/` or `meta/_journal.json`: Drizzle uses th
 ### Limpieza de datos caducados
 
 `deleteExpiredAuthData` (`app/features/security/authentication/server/cleanup.server.ts`) borra las
-sesiones y los códigos de verificación caducados. **Pendiente:** programar su ejecución diaria en
-el servidor.
+sesiones y los códigos de verificación caducados. El servidor la ejecuta en producción
+al arrancar y cada 24 horas (`server/utils/cleanup.ts`).
 
 ### Actualizar una base anterior a la migración 0003
 
@@ -284,9 +284,9 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 | `bun run lint`       | Biome check (lint + formato)               |
 | `bun run format`     | Biome check --write (auto-fix)             |
 
-Los PRs pasan lint, typecheck, tests y build (`.github/workflows/ci.yml`). Al hacer push se despliega
-solo: `vps-main` a producción (`/var/www/ventura-production`) y `vps-dev` a staging
-(`/var/www/ventura-staging`).
+Los PRs pasan lint, typecheck, tests y build (`.github/workflows/ci.yml`). Con la
+variable `VPS_DEPLOY=true` en GitHub, cada push despliega: `vps-main` a producción (`/var/www/ventura-production`) y `vps-dev` a staging
+(`/var/www/ventura-staging`). También necesitan los secrets `VPS_HOST`, `VPS_USERNAME` y `VPS_SSH_KEY`.
 
 ## Despliegue en el VPS
 
@@ -303,7 +303,7 @@ cp .env.proxy.example .env.proxy                 # rellena los valores
 cp .env.production.example .env.production       # rellena los valores
 chmod 600 .env.proxy .env.production
 
-docker network create forma_proxy
+docker network create proxy
 docker compose --env-file .env.production -f docker-compose.production.yml up -d --build --wait
 docker compose --env-file .env.proxy -f docker-compose.proxy.yml up -d
 ```

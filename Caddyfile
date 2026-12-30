@@ -4,7 +4,7 @@
 	email {$ACME_EMAIL}
 }
 
-(ventura) {
+(app) {
 	encode zstd gzip
 
 	request_body {
@@ -20,9 +20,9 @@
 }
 
 {$PRODUCTION_DOMAIN} {
-	import ventura ventura-production-web:3000
+	import app ventura-production-web:3000
 }
 
 {$STAGING_DOMAIN} {
-	import ventura ventura-staging-web:3000
+	import app ventura-staging-web:3000
 }

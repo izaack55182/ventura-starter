@@ -1,5 +1,5 @@
 # Proxy con HTTPS, compartido por producción y staging. Se levanta una sola vez en el VPS:
-#   docker network create forma_proxy
+#   docker network create proxy
 #   docker compose --env-file .env.proxy -f docker-compose.proxy.yml up -d
 #
 # Si el VPS ya tiene un proxy en los puertos 80 y 443, no uses este archivo: añade los dominios
@@ -34,7 +34,7 @@ services:
 
 networks:
   proxy:
-    name: ${PROXY_NETWORK:-forma_proxy}
+    name: ${PROXY_NETWORK:-proxy}
     external: true
 
 volumes:

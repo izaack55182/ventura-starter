@@ -13,10 +13,12 @@ import { epicLogger } from './middleware/epic-logger'
 import { rateLimitMiddleware } from './middleware/rate-limit'
 import { removeTrailingSlash } from './middleware/remove-trailing-slash'
 import { secureHeadersMiddleware } from './middleware/secure-headers'
+import { scheduleCleanup } from './utils/cleanup'
 import { ALLOW_INDEXING, IS_DEV } from './utils/misc'
 import { initSentry } from './utils/monitoring'
 
 initSentry()
+if (!IS_DEV) scheduleCleanup()
 
 sourceMapSupport.install({
 	retrieveSourceMap: (source) => {

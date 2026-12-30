@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { Hono } from 'hono'
 import { describe, expect, it } from 'vitest'
+import { getLoggedUrl } from '../../server/middleware/epic-logger'
 import { removeTrailingSlash } from '../../server/middleware/remove-trailing-slash'
 import { getClientIp } from '../../server/utils/client-ip'
 
@@ -27,6 +28,16 @@ describe('getClientIp', () => {
 
 	it('funciona sin socket ni cabeceras', async () => {
 		expect(await ip(undefined)).toBe('unknown-ip')
+	})
+})
+
+describe('getLoggedUrl', () => {
+	it.each([
+		['/verify?type=onboarding&code=123456', '/verify?type=onboarding&code=***'],
+		['/verify.data?code=123456&code=654321', '/verify.data?code=***'],
+		['/c/orders?search=a%20b', '/c/orders?search=a%20b'],
+	])('%s se registra como %s', (url, logged) => {
+		expect(getLoggedUrl(new URL(url, 'http://localhost'))).toBe(logged)
 	})
 })
 
