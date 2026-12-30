@@ -5,13 +5,15 @@
  * Uso:
  *   bunx create-ventura@latest mi-app
  *   bunx create-ventura@latest mi-app --name "Mi App"
+ *   bunx create-ventura@latest mi-app --target vps
  *   npx  create-ventura@latest mi-app
  *
  * Qué hace:
- *   1. Descarga el template (tarball de la rama main, sin historial de git).
+ *   1. Descarga el template del destino elegido (sin historial de git):
+ *      cloudflare → rama main, vps → rama vps.
  *   2. `git init` + `bun install` (instala git hooks vía `prepare`).
  *   3. Corre el setup del template: genera secrets en `.env` y renombra
- *      package.json, wrangler.toml y app/config/site.ts al nombre elegido.
+ *      los archivos del proyecto al nombre elegido.
  *   4. Deja un commit inicial limpio.
  */
 import { spawnSync } from 'node:child_process'
@@ -19,8 +21,13 @@ import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 
-const TEMPLATE_TARBALL =
-	'https://codeload.github.com/izaack55182/ventura-starter/tar.gz/refs/heads/main'
+const TEMPLATE_TARBALL = 'https://codeload.github.com/izaack55182/ventura-starter/tar.gz/refs/heads'
+
+/** Cada destino de despliegue vive en su propia rama del template. */
+const TARGETS = {
+	cloudflare: { branch: 'main', label: 'Cloudflare Workers' },
+	vps: { branch: 'vps', label: 'VPS con Docker, Bun y Caddy' },
+}
 
 const c = {
 	reset: '\x1b[0m',
@@ -30,9 +37,13 @@ const c = {
 	cyan: '\x1b[36m',
 	red: '\x1b[31m',
 }
-const ok = (_m) => {}
-const info = (_m) => {}
-const fail = (_m) => {
+// biome-ignore lint/suspicious/noConsole: los mensajes son la salida de este CLI
+const log = (m) => console.log(m)
+const ok = (m) => log(`${c.green}✓${c.reset} ${m}`)
+const info = (m) => log(`${c.cyan}›${c.reset} ${m}`)
+const fail = (m) => {
+	// biome-ignore lint/suspicious/noConsole: los mensajes son la salida de este CLI
+	console.error(`${c.red}✗${c.reset} ${m}`)
 	process.exit(1)
 }
 
@@ -73,18 +84,36 @@ function has(cmd) {
 	return spawnSync(cmd, ['--version'], { stdio: 'ignore' }).status === 0
 }
 
+function checkTarget(name) {
+	if (!name || !Object.hasOwn(TARGETS, name)) {
+		fail(`--target debe ser uno de: ${Object.keys(TARGETS).join(', ')}`)
+	}
+}
+
 async function main() {
-	// 1. Directorio destino
+	// 1. Directorio y destino de despliegue
 	let dir = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : undefined
-	if (!dir && process.stdin.isTTY) {
+	const hasTargetFlag = process.argv.some((a) => a === '--target' || a.startsWith('--target='))
+	let targetName = getArg('target')
+	// Se valida antes de preguntar nada: `--target` sin valor también es un error
+	if (hasTargetFlag) checkTarget(targetName)
+	if (process.stdin.isTTY && (!dir || !targetName)) {
 		const rl = createInterface({ input: process.stdin, output: process.stdout })
-		dir =
+		const ask = async (question, fallback) =>
 			(
-				await rl.question(`${c.bold}Nombre del directorio${c.reset} ${c.dim}(mi-app)${c.reset} `)
-			).trim() || 'mi-app'
+				await rl.question(`${c.bold}${question}${c.reset} ${c.dim}(${fallback})${c.reset} `)
+			).trim() || fallback
+		dir ||= await ask('Nombre del directorio', 'mi-app')
+		if (!targetName) {
+			for (const [name, { label }] of Object.entries(TARGETS)) log(`  ${name.padEnd(12)}${label}`)
+			targetName = await ask('Dónde se desplegará', 'cloudflare')
+		}
 		rl.close()
 	}
 	if (!dir) fail('Indica el directorio: bunx create-ventura mi-app')
+	targetName ??= 'cloudflare'
+	checkTarget(targetName)
+	const { branch, label } = TARGETS[targetName]
 
 	const slug = toSlug(dir)
 	const target = resolve(process.cwd(), dir)
@@ -96,8 +125,8 @@ async function main() {
 	if (!has('bun')) fail('Se requiere Bun (https://bun.sh). Instálalo y reintenta.')
 
 	// 2. Descargar y extraer el template (sin historial de git)
-	info(`Descargando el template…`)
-	const res = await fetch(TEMPLATE_TARBALL)
+	info(`Descargando el template para ${label}…`)
+	const res = await fetch(`${TEMPLATE_TARBALL}/${branch}`)
 	if (!res.ok) fail(`No se pudo descargar el template (HTTP ${res.status}).`)
 	const tarball = Buffer.from(await res.arrayBuffer())
 	mkdirSync(target, { recursive: true })
