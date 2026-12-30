@@ -23,7 +23,7 @@
 		"secrets:push": "bun run scripts/push-secrets.ts",
 		"prepare": "lefthook install",
 		"icon": "bunx @sly-cli/sly add lucide-icons",
-		"db:up": "docker compose up -d postgres",
+		"db:up": "docker compose up -d --wait postgres",
 		"db:down": "docker compose stop postgres",
 		"db:logs": "docker compose logs -f postgres",
 		"db:check": "drizzle-kit check --config=app/drizzle/drizzle.config.ts",

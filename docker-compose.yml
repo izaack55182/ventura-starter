@@ -6,9 +6,15 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: ventura_db
     ports:
-      - "5433:5432"
+      # `bun run setup` elige un puerto libre y lo guarda en .env
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d ventura_db"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
 
 volumes:
   postgres_data:
