@@ -1,5 +1,5 @@
 import { type InferInsertModel, type InferSelectModel, relations, type SQL, sql } from 'drizzle-orm'
-import { index, pgTable, unique } from 'drizzle-orm/pg-core'
+import { pgTable, unique } from 'drizzle-orm/pg-core'
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
 import { passkey } from './passkey'
 import { userRole } from './user-role'
@@ -23,7 +23,6 @@ export const user = pgTable(
 			),
 	}),
 	(table) => [
-		index('email').on(table.email),
 		unique('users_email_unique').on(table.email),
 		unique('users_username_unique').on(table.username),
 	]

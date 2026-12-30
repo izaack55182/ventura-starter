@@ -1,7 +1,7 @@
 //CORE
 
 import { type InferSelectModel, relations } from 'drizzle-orm'
-import { index, pgTable } from 'drizzle-orm/pg-core'
+import { index, pgTable, unique } from 'drizzle-orm/pg-core'
 import { role } from './role'
 //TYPES & SCHEMAS
 import { user } from './user'
@@ -14,8 +14,12 @@ export const userRole = pgTable(
 		userId: t
 			.integer('user_id')
 			.notNull()
-			.references(() => user.id),
-		roleId: t.integer('role_id').notNull(),
+			.references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		// Sin cascade: un rol que alguien tiene asignado no se puede borrar
+		roleId: t
+			.integer('role_id')
+			.notNull()
+			.references(() => role.id),
 		createdAt: t.timestamp(),
 		updatedAt: t.timestamp(),
 		userType: t.varchar({ length: 255 }).notNull(),
@@ -26,7 +30,10 @@ export const userRole = pgTable(
 	(table) => [
 		index('role_user_role_id_foreign').on(table.roleId),
 		index('role_user_branch_id_foreign').on(table.branchId),
-		index('role_user_user_id_foreign').on(table.userId),
+		// También sirve de índice por usuario. Sin nullsNotDistinct, branchId vacío admitiría duplicados
+		unique('role_user_user_role_branch_unique')
+			.on(table.userId, table.roleId, table.branchId)
+			.nullsNotDistinct(),
 		// index('idx_role_user_user_type_branch_id').on(table.userType, table.branchId),
 	]
 )

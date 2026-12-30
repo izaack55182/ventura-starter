@@ -97,6 +97,23 @@ bun run db:migrate
 
 Do not delete `app/drizzle/migrations/` or `meta/_journal.json`: Drizzle uses that history to generate the next delta, and PostgreSQL records which migrations have already run. `db:push:local` is only for disposable local experiments; it must not replace versioned migrations or be used against Neon/production.
 
+### Limpieza de datos caducados
+
+Un cron diario (`[triggers]` en `wrangler.toml`, función `scheduled` de `workers/app.ts`) borra las
+sesiones y los códigos de verificación caducados. Solo corre en Cloudflare; para probarlo en local,
+abre `/cdn-cgi/handler/scheduled` con `bun run preview:cloudflare`.
+
+### Actualizar una base anterior a la migración 0003
+
+La migración añade claves foráneas y restricciones únicas, y se detiene sin cambiar nada si hay
+datos que no las cumplen. Las sesiones de usuarios que ya no existen se pueden borrar sin riesgo:
+
+```sql
+DELETE FROM "session" WHERE "userId" NOT IN (SELECT id FROM users);
+```
+
+Los roles repetidos o inexistentes de `role-user` y `role_permissions` conviene revisarlos a mano.
+
 ---
 
 ## Variables de entorno y secrets

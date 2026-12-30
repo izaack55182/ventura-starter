@@ -1,7 +1,7 @@
 // CORE
 
 import { type InferSelectModel, relations } from 'drizzle-orm'
-import { index, pgTable } from 'drizzle-orm/pg-core'
+import { index, pgTable, primaryKey } from 'drizzle-orm/pg-core'
 import { permission } from './permission'
 import { role } from './role'
 
@@ -18,7 +18,7 @@ export const rolePermission = pgTable(
 			.references(() => permission.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
 	}),
 	(table) => [
-		index('role_permission_role_id_index').on(table.roleId),
+		primaryKey({ columns: [table.roleId, table.permissionId] }),
 		index('role_permission_permission_id_index').on(table.permissionId),
 	]
 )

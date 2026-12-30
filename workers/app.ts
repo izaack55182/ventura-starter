@@ -1,5 +1,6 @@
 import { createRequestHandler } from 'react-router'
 import { initEnv } from '@/utils/env.server'
+import { runInRequestScope } from '@/utils/request-scope.server'
 import { getLoadContext } from '../server/context'
 import { getLoggedUrl, logEnd, logStart } from './logger'
 
@@ -82,5 +83,15 @@ export default {
 		}
 
 		return finish(response)
+	},
+
+	// Tarea diaria de `[triggers]` en wrangler.toml
+	async scheduled(_controller, env, _ctx) {
+		initEnv(env)
+		// Import dinámico: el cliente de la base lee el env al cargarse
+		const { deleteExpiredAuthData } = await import(
+			'@/features/security/authentication/server/cleanup.server'
+		)
+		await runInRequestScope(deleteExpiredAuthData)
 	},
 } satisfies ExportedHandler<Env>

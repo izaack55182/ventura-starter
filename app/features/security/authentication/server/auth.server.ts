@@ -190,46 +190,49 @@ export async function signup({
 }) {
 	const hashedPassword = await getPasswordHash(password)
 
-	const [newUser] = await db
-		.insert(schema.user)
-		.values({
-			email: email.toLowerCase(),
-			username: username.toLowerCase(),
-			firstName: name,
-			password: hashedPassword,
-			statusAccount: USER_STATUS.ACTIVE,
+	// Todo o nada: sin esto, un fallo a medias deja el email ocupado por una cuenta sin rol
+	return db.transaction(async (tx) => {
+		const [newUser] = await tx
+			.insert(schema.user)
+			.values({
+				email: email.toLowerCase(),
+				username: username.toLowerCase(),
+				firstName: name,
+				password: hashedPassword,
+				statusAccount: USER_STATUS.ACTIVE,
+			})
+			.returning({ id: schema.user.id })
+
+		if (!newUser) throw new Error('Failed to create user')
+
+		const userRoleRecord = await tx.query.role.findFirst({
+			where: eq(schema.role.name, 'user'),
+			columns: { id: true },
 		})
-		.returning({ id: schema.user.id })
 
-	if (!newUser) throw new Error('Failed to create user')
+		if (userRoleRecord) {
+			await tx.insert(schema.userRole).values({
+				userId: newUser.id,
+				roleId: userRoleRecord.id,
+				userType: 'user',
+			})
+		}
 
-	const userRoleRecord = await db.query.role.findFirst({
-		where: eq(schema.role.name, 'user'),
-		columns: { id: true },
+		const [session] = await tx
+			.insert(schema.session)
+			.values({
+				userId: newUser.id,
+				expirationDate: getSessionExpirationDate(),
+			})
+			.returning({
+				id: schema.session.id,
+				expirationDate: schema.session.expirationDate,
+			})
+
+		if (!session) throw new Error('Failed to create session')
+
+		return session
 	})
-
-	if (userRoleRecord) {
-		await db.insert(schema.userRole).values({
-			userId: newUser.id,
-			roleId: userRoleRecord.id,
-			userType: 'user',
-		})
-	}
-
-	const [session] = await db
-		.insert(schema.session)
-		.values({
-			userId: newUser.id,
-			expirationDate: getSessionExpirationDate(),
-		})
-		.returning({
-			id: schema.session.id,
-			expirationDate: schema.session.expirationDate,
-		})
-
-	if (!session) throw new Error('Failed to create session')
-
-	return session
 }
 
 export async function logout(
