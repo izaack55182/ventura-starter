@@ -7,6 +7,8 @@ on:
 jobs:
   deploy:
     name: ✅ CI & 🌐 Deploy
+    # Se activa con la variable CLOUDFLARE_DEPLOY=true en GitHub (Settings → Variables → Actions)
+    if: vars.CLOUDFLARE_DEPLOY == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

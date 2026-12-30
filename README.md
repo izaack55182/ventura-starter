@@ -385,6 +385,9 @@ git push main → GitHub Actions (un job):
 - **Pull Requests** → typecheck + build (sin deploy)
 - **Push a main** → typecheck + build + `wrangler deploy` a Cloudflare Workers
 
+El deploy está desactivado hasta que crees la **variable** `CLOUDFLARE_DEPLOY` con valor `true`
+(GitHub → Settings → Secrets and variables → Actions → Variables).
+
 **Secrets requeridos** (GitHub → Settings → Secrets → Actions):
 - `CLOUDFLARE_API_TOKEN` — Token con permiso **Workers Scripts: Edit**
 - `CLOUDFLARE_ACCOUNT_ID` — Account ID de Cloudflare

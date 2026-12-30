@@ -203,6 +203,7 @@ function main() {
 	log(
 		`\n  ${c.yellow}Deploy a Cloudflare:${c.reset}\n` +
 			`    ${c.dim}• Secrets en GitHub (Actions): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID${c.reset}\n` +
+			`    ${c.dim}• Variable en GitHub (Actions) para activar el deploy: CLOUDFLARE_DEPLOY=true${c.reset}\n` +
 			`    ${c.dim}• Secrets del worker, antes del primer deploy: bun run secrets:push${c.reset}\n` +
 			`    ${c.dim}• Si no existe .github/workflows/deploy.yml, agrégalo o corre 'bunx wrangler deploy'.${c.reset}\n`
 	)
