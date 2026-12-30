@@ -1,0 +1,2 @@
+# Biome exige LF y el sprite de iconos depende del salto de línea: igual en todos los sistemas
+* text=auto eol=lf

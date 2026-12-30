@@ -10,7 +10,7 @@
  * Qué hace:
  *   1. Descarga el template (tarball de la rama main, sin historial de git).
  *   2. `git init` + `bun install` (instala git hooks vía `prepare`).
- *   3. Corre el setup del template: genera secrets en `.dev.vars` y renombra
+ *   3. Corre el setup del template: genera secrets en `.env` y renombra
  *      package.json, wrangler.toml y app/config/site.ts al nombre elegido.
  *   4. Deja un commit inicial limpio.
  */

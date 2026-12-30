@@ -46,13 +46,10 @@ La adopción se deja intencionalmente para una fase posterior, cuando haya carga
 
 ### Local database and migration workflow
 
-The project intentionally separates its two development environments:
-
-- `.env` uses PostgreSQL in Docker. It is consumed by `bun run dev` and Drizzle Kit.
-- `.dev.vars` contains the Cloudflare runtime variables, including the Neon URL. It is consumed by `bun run dev:cloudflare`.
+`.env` is the single source of local variables: `bun run dev`, `bun run dev:cloudflare`, Drizzle Kit and the scripts all read it. By default it points to PostgreSQL in Docker.
 
 ```bash
-# First run: create .env and .dev.vars without overwriting existing files
+# First run: create .env without overwriting an existing one
 bun run setup
 
 # Normal development with local PostgreSQL
@@ -64,7 +61,7 @@ bun run dev
 # Make an existing user an administrator
 bun run db:seed --admin user@example.com
 
-# Cloudflare Workers and Neon integration test
+# Same app on the Cloudflare Workers runtime
 bun run dev:cloudflare
 ```
 
@@ -82,6 +79,35 @@ bun run db:migrate
 ```
 
 Do not delete `app/drizzle/migrations/` or `meta/_journal.json`: Drizzle uses that history to generate the next delta, and PostgreSQL records which migrations have already run. `db:push:local` is only for disposable local experiments; it must not replace versioned migrations or be used against Neon/production.
+
+---
+
+## Variables de entorno y secrets
+
+| Archivo | Para qué | ¿En git? |
+| --- | --- | --- |
+| `.env` | Todo el desarrollo local; lo crea `bun run setup` | No |
+| `.secrets.production` | Secrets del Worker de producción | No |
+| `.secrets.dev` | Secrets de `[env.dev]` (staging) | No |
+
+Los secrets del Worker se suben todos juntos. La primera vez, el comando crea el archivo con
+los aleatorios ya generados; rellena el resto y repítelo:
+
+```bash
+bun run secrets:push             # producción
+bun run secrets:push --env dev   # staging
+```
+
+No sube nada si hay valores vacíos, de ejemplo o una base de datos en localhost.
+
+Los obligatorios se declaran en `secrets.required` de `wrangler.toml`. Si falta alguno en
+Cloudflare, `wrangler deploy` se detiene: súbelos **antes del primer deploy**.
+
+> `.dev.vars` es opcional: si existe, `dev:cloudflare` lo usa **en lugar de** `.env`. Solo hace
+> falta para dar otros valores a workerd, por ejemplo una base de datos de Neon.
+
+> `preview:cloudflare` y los tests e2e corren en modo producción: con los secrets `dev_*` de
+> ejemplo responden 500. `bun run setup` ya los crea aleatorios.
 
 ---
 
@@ -294,12 +320,13 @@ export default defineConfig({
 | Comando              | Uso                                        |
 | -------------------- | ------------------------------------------ |
 | `bun run dev`        | Desarrollo local con Node/Bun y PostgreSQL en Docker |
-| `bun run dev:cloudflare` | Desarrollo en workerd con `.dev.vars` (Cloudflare/Neon) |
+| `bun run dev:cloudflare` | Desarrollo en workerd, el runtime de Cloudflare |
 | `bun run build`      | Build local sin runtime de Cloudflare |
 | `bun run build:cloudflare` | Build para Cloudflare Workers |
 | `bun run preview`    | Build + `vite preview` (Node)              |
 | `bun run preview:cloudflare` | Lo mismo, con el Worker en local   |
 | `bun run deploy`     | Build + `wrangler deploy` (manual)         |
+| `bun run secrets:push` | Sube los secrets del Worker a Cloudflare |
 | `bun run typecheck`  | `wrangler types` + `react-router typegen` + `tsc` |
 | `bun run lint`       | Biome check (lint + formato)               |
 | `bun run format`     | Biome check --write (auto-fix)             |
@@ -328,8 +355,8 @@ git push main → GitHub Actions (un job):
 - `CLOUDFLARE_API_TOKEN` — Token con permiso **Workers Scripts: Edit**
 - `CLOUDFLARE_ACCOUNT_ID` — Account ID de Cloudflare
 
-> El Worker se **crea solo** en el primer `wrangler deploy` (no hace falta
-> conectar el repo en el dashboard; el GitHub Action es el CI/CD).
+> No hace falta conectar el repo en el dashboard: el GitHub Action es el CI/CD. El Worker
+> se crea al subir sus secrets, que deben estar puestos antes del primer deploy.
 
 ### Worker Entry Point
 

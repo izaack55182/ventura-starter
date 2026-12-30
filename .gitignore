@@ -30,8 +30,11 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .env.production.local
 .env.local
 
-# Cloudflare local secrets (usa .dev.vars.example como plantilla)
-.dev.vars
+# Secrets de cada despliegue (los crea `bun run secrets:push`)
+.secrets.*
+
+# Cloudflare local secrets (opcional: si existe, wrangler ignora .env)
+.dev.vars*
 
 # caches
 .eslintcache

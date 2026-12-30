@@ -3,6 +3,17 @@ compatibility_date = "2026-06-03"
 compatibility_flags = ["nodejs_compat"]
 main = "workers/app.ts"
 
+# Secrets que el Worker necesita. En local salen de `.env`; al desplegar, wrangler se
+# detiene si falta alguno (se suben con `bun run secrets:push`). También generan los tipos de `Env`.
+[secrets]
+required = [
+  "COOKIE_SECRET",
+  "SESSION_SECRET",
+  "HONEYPOT_SECRET",
+  "DATABASE_URL",
+  "RESEND_API_KEY",
+]
+
 [assets]
 directory = "./build/client"
 
@@ -25,6 +36,16 @@ crons = []
 
 [env.dev]
 name = "ventura-starter-dev"
+
+# Los entornos no heredan `secrets`: mantener igual que arriba
+[env.dev.secrets]
+required = [
+  "COOKIE_SECRET",
+  "SESSION_SECRET",
+  "HONEYPOT_SECRET",
+  "DATABASE_URL",
+  "RESEND_API_KEY",
+]
 
   [[env.dev.ratelimits]]
   name = "GENERAL_RATE_LIMITER"

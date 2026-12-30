@@ -18,7 +18,7 @@ Qué hace:
 
 1. Descarga el template (sin historial de git).
 2. `git init` + `bun install` (instala los git hooks vía `prepare`).
-3. Genera secrets aleatorios en `.dev.vars` y renombra `package.json`, `wrangler.toml` y `app/config/site.ts`.
+3. Genera secrets aleatorios en `.env` y renombra `package.json`, `wrangler.toml` y `app/config/site.ts`.
 4. Deja un commit inicial limpio.
 
 Requisitos: [Bun](https://bun.sh) y `tar` (incluido en Windows 10+, macOS y Linux).

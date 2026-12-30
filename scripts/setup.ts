@@ -3,7 +3,7 @@
  * Setup del template — Ventura Stack
  *
  * Personaliza una copia recién creada del template:
- *   1. Genera secrets aleatorios y crea `.dev.vars` desde `.dev.vars.example`.
+ *   1. Genera secrets aleatorios y crea `.env` desde `.env.example`.
  *   2. Renombra el proyecto COMPLETO a partir de un solo nombre:
  *      package.json, wrangler.toml (worker prod + dev) y app/config/site.ts
  *      (name, url, twitterHandle, link del repo).
@@ -16,13 +16,13 @@
  *   bun run setup                       # interactivo
  *   bun run setup --name "Mi App"       # renombra sin prompts (scriptable)
  *   bun run setup --name "Mi App" --slug mi-app
- *   bun run setup --yes                 # solo secrets + .dev.vars (sin renombrar)
+ *   bun run setup --yes                 # solo secrets + .env (sin renombrar)
  *
- * Es idempotente: no sobrescribe `.dev.vars` si ya existe.
+ * Es idempotente: no sobrescribe `.env` si ya existe.
  */
-import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { generateSecret } from './lib/secrets'
 
 const ROOT = process.cwd()
 const NON_INTERACTIVE = process.argv.includes('--yes') || !process.stdin.isTTY
@@ -44,10 +44,6 @@ function ask(question: string, fallback: string): string {
 	if (NON_INTERACTIVE) return fallback
 	const answer = prompt(`${c.bold}${question}${c.reset} ${c.dim}(${fallback})${c.reset}`)
 	return answer?.trim() || fallback
-}
-
-function genSecret(): string {
-	return randomBytes(32).toString('hex')
 }
 
 /** Convierte un nombre visible a slug kebab-case sin acentos. */
@@ -100,9 +96,9 @@ function createEnvironmentFile(templateName: string, targetName: string) {
 	}
 
 	const content = readFileSync(examplePath, 'utf8')
-		.replace('dev_cookie_secret_change_me', genSecret())
-		.replace('dev_session_secret_change_me', genSecret())
-		.replace('dev_honeypot_secret_change_me', genSecret())
+		.replace('dev_cookie_secret_change_me', generateSecret())
+		.replace('dev_session_secret_change_me', generateSecret())
+		.replace('dev_honeypot_secret_change_me', generateSecret())
 
 	writeFileSync(targetPath, content)
 	ok(`Creado ${targetName} con secrets aleatorios.`)
@@ -182,9 +178,8 @@ function renameProject() {
 function main() {
 	log(`\n${c.bold}${c.cyan}⚡ Ventura Stack — setup${c.reset}\n`)
 
-	// 1. Secrets + entornos local y Cloudflare
+	// 1. Secrets y variables de desarrollo
 	createEnvironmentFile('.env.example', '.env')
-	createEnvironmentFile('.dev.vars.example', '.dev.vars')
 
 	// 2. Renombrado del proyecto. Corre si es interactivo, o si se pasó --name
 	//    (permite renombrar sin prompts: bun run setup --name "Mi App").
@@ -208,12 +203,7 @@ function main() {
 	log(
 		`\n  ${c.yellow}Deploy a Cloudflare:${c.reset}\n` +
 			`    ${c.dim}• Secrets en GitHub (Actions): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID${c.reset}\n` +
-			`    ${c.dim}• Secrets del worker:${c.reset}\n` +
-			`        ${c.dim}wrangler secret put HONEYPOT_SECRET${c.reset}\n` +
-			`        ${c.dim}wrangler secret put COOKIE_SECRET${c.reset}\n` +
-			`        ${c.dim}wrangler secret put SESSION_SECRET${c.reset}\n` +
-			`        ${c.dim}wrangler secret put DATABASE_URL${c.reset}\n` +
-			`        ${c.dim}wrangler secret put RESEND_API_KEY${c.reset}\n` +
+			`    ${c.dim}• Secrets del worker, antes del primer deploy: bun run secrets:push${c.reset}\n` +
 			`    ${c.dim}• Si no existe .github/workflows/deploy.yml, agrégalo o corre 'bunx wrangler deploy'.${c.reset}\n`
 	)
 }
